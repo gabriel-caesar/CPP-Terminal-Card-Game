@@ -1,0 +1,121 @@
+{
+  "c1": {
+    "name": "Centaur Axegripper",
+    "mana_cost": 9,
+    "attack": 22,
+    "hp": 100,
+    "type": "Creature"
+  },
+  "c2": {
+    "name": "Centaur Archer",
+    "mana_cost": 12,
+    "attack": 47,
+    "hp": 73,
+    "type": "Creature"
+  },
+  "c3": {
+    "name": "Centaur Warleader",
+    "mana_cost": 45,
+    "attack": 76,
+    "hp": 103,
+    "type": "Creature"
+  },
+  "c4": {
+    "name": "Centaur Caster",
+    "mana_cost": 32,
+    "attack": 55,
+    "hp": 64,
+    "type": "Creature"
+  },
+  "c5": {
+    "name": "Crusader Soldier",
+    "mana_cost": 7,
+    "attack": 19,
+    "hp": 120,
+    "type": "Creature"
+  },
+  "c6": {
+    "name": "Crusader Spearthrower",
+    "mana_cost": 15,
+    "attack": 53,
+    "hp": 70,
+    "type": "Creature"
+  },
+  "c7": {
+    "name": "Crusader Paladin",
+    "mana_cost": 32,
+    "attack": 101,
+    "hp": 43,
+    "type": "Creature"
+  },
+  "c8": {
+    "name": "Crusader Priest",
+    "mana_cost": 5,
+    "attack": 13,
+    "hp": 30,
+    "type": "Creature"
+  },
+  "c9": {
+    "name": "Mortis, The Dragonking",
+    "mana_cost": 330,
+    "attack": 253,
+    "hp": 112,
+    "type": "Creature"
+  },
+  "b1": {
+    "name": "Boiling Rage Potion",
+    "mana_cost": 20,
+    "attack": 41,
+    "hp": 0,
+    "type": "Buff"
+  },
+  "b2": {
+    "name": "Cyclop's Fortitute Potion",
+    "mana_cost": 8,
+    "attack": 0,
+    "hp": 23,
+    "type": "Buff"
+  },
+  "b3": {
+    "name": "Stoneskin Aura",
+    "mana_cost": 12,
+    "attack": 0,
+    "hp": 29,
+    "type": "Buff"
+  },
+  "b4": {
+    "name": "Demon's Offering",
+    "mana_cost": 51,
+    "attack": 53,
+    "hp": -12,
+    "type": "Buff"
+  },
+  "s1": {
+    "name": "Firebolt",
+    "mana_cost": 8,
+    "attack": 30,
+    "hp": 0,
+    "type": "Spell"
+  },
+  "s2": {
+    "name": "Break Armor",
+    "mana_cost": 7,
+    "attack": 0,
+    "hp": -26,
+    "type": "Spell"
+  },
+  "d1": {
+    "name": "Hydra Acid Flask",
+    "mana_cost": 19,
+    "attack": -10,
+    "hp": -20,
+    "type": "Debuff"
+  },
+  "d2": {
+    "name": "Curse of Hatred",
+    "mana_cost": 26,
+    "attack": -29,
+    "hp": -33,
+    "type": "Debuff"
+  }
+}

@@ -1,0 +1,1 @@
+g++ main.cpp utils.cpp classes/Announcer.cpp classes/Competitor.cpp classes/Deck.cpp classes/Card.cpp -o main

@@ -1,0 +1,23 @@
+#pragma once
+
+#include <string>
+
+class Card {
+  // Publicly accessible in the class
+  public:
+    // Properties
+    std::string card_name;
+    int mana_cost;
+    int attack;
+    int hp;
+    std::string card_type;
+
+    // Constructor
+    Card(
+      std::string instance_name, 
+      int card_mana_cost, 
+      int card_attack, 
+      int card_hp, 
+      std::string instance_type
+    );
+};
