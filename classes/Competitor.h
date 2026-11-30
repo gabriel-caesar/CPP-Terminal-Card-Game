@@ -2,17 +2,25 @@
 
 #include "Deck.h"
 #include <string>
+#include <vector>
 
 class Competitor {
   public:
     // Properties
     std::string name;
+    int health;
+    int mana;
     Deck deck;
-    int health = 20;
+    std::vector<Card> battlefield;
+    std::vector<Card> graveyard;
+    std::vector<Card> hands;
     
     // Constructor
     Competitor(std::string player_name);
 
     // Functions
     void feed_deck();
+    Card search_hands_card(int id);
+    void PutCardDown(Card card_obj);
+    void InspectCard(Card card_obj);
 };

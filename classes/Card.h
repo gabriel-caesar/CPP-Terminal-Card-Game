@@ -11,6 +11,7 @@ class Card {
     int attack;
     int hp;
     std::string card_type;
+    int instance_id;
 
     // Constructor
     Card(
@@ -18,6 +19,7 @@ class Card {
       int card_mana_cost, 
       int card_attack, 
       int card_hp, 
-      std::string instance_type
+      std::string instance_type,
+      int i_id
     );
 };

@@ -40,7 +40,8 @@ void Deck::create_deck() {
         cards_data[query.c_str()]["mana_cost"].GetInt(),
         cards_data[query.c_str()]["attack"].GetInt(),
         cards_data[query.c_str()]["hp"].GetInt(),
-        cards_data[query.c_str()]["type"].GetString()
+        cards_data[query.c_str()]["type"].GetString(),
+        generate_id(CARD_ID_LENGTH)
       );
 
       // Insert the fetched card to the end of the deck
@@ -55,10 +56,14 @@ int Deck::get_total_cards() {
   return cards.size();
 }
 
+// Card Deck::get_card_by_name(std::string c_name) {
+//   for (int i = 0; i < cards.size())
+// }
+
 std::vector<Card> Deck::draw_card(int n) {
   std::vector<Card> cards_drawn_list;
   for (int i = 0; i < n; i++) {
-    Card draw_card = cards[(0, cards.size())];
+    Card draw_card = cards[randint(0, cards.size())];
     cards_drawn_list.push_back(draw_card);
   }
   return cards_drawn_list;

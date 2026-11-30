@@ -12,6 +12,7 @@ int BUFF_TOTAL = 4;
 int DEBUFF_TOTAL = 1;
 int SPELL_TOTAL = 1;
 int DECK_CARDS_TOTAL = 50;
+int CARD_ID_LENGTH = 6;
 
 string lower(string word) {
 
@@ -24,13 +25,13 @@ string lower(string word) {
 void run_load_animation(int anim_interval) {
   for (int i = 0; i < 5; i++) {
     Sleep(anim_interval);
-    std::cout << "\b\\" << std::flush;
+    cout << "\b\\" << flush;
     Sleep(anim_interval);
-    std::cout << "\b|" << std::flush;
+    cout << "\b|" << flush;
     Sleep(anim_interval);
-    std::cout << "\b/" << std::flush;
+    cout << "\b/" << flush;
     Sleep(anim_interval);
-    std::cout << "\b-" << std::flush;
+    cout << "\b-" << flush;
   }
 }
 
@@ -39,4 +40,27 @@ int randint(int a, int b) {
   // range from a to b inclusive
   int randomNum = rand() % (b - a + 1) + a;
   return randomNum;
+}
+
+int generate_id(int length) {
+  string placeholder = ""; // Helps to concatenate random integers
+  for (int i = 0; i < length; i++) {
+    int random_n = randint(0, length);
+    placeholder += to_string(random_n);
+  }
+  int id = stoi(placeholder); // Convert the placeholder str to int
+  return id;
+}
+
+string neatify_word(string word_str, int multiple) {
+  std::string neat_word = word_str;
+
+  // Single word
+  if (!multiple) {
+    for (int i = 0; i < word_str.length(); i++) {
+      if (i == 0) neat_word[i] = toupper(word_str[i]);
+      else neat_word[i] = tolower(word_str[i]);
+    }
+  }
+  return neat_word;
 }
