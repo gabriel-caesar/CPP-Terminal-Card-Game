@@ -11,7 +11,6 @@
 
 using namespace std;
 
-const int ANIMATION_INTERVAL = 50;
 const int N_START_CARDS = 7;
 
 int main()
@@ -47,7 +46,7 @@ int main()
   
   string draw_cards = announcer.question("Are you ready to draw your cards? (yes or no)");
 
-  if (draw_cards == "yes") {
+  if (draw_cards == "yes" || draw_cards == "y" || draw_cards == "1") {
     run_load_animation(ANIMATION_INTERVAL);
     player.feed_deck(); // Creates the deck for the player
     bot.feed_deck(); // Creates the bot deck
@@ -105,6 +104,7 @@ int main()
         std::string card_choice_index = announcer.question("\nSelect a card by their index number: ");
         int is_validated = announcer.validate_number_choice(card_choice_index);
 
+        // Validate if the card index selected exists in the competitor's hands
         while(!is_validated) {
           card_choice_index = announcer.question("\033[1;31mAttention!\033[0m - Couldn't find the desired card. Your answer should be one number alone. If you want to go back to the next panel, select a valid card and then go back.");
           is_validated = announcer.validate_number_choice(card_choice_index);
@@ -115,13 +115,44 @@ int main()
 
         // Handling which function to call depending if the 
         // user wants to inspect or put down the card
-        if (action == "inspect") player.InspectCard(card_instance);
-        else player.PutCardDown(card_instance);
+        if (action == "inspect") {
+          player.InspectCard(card_instance);
+          announcer.say("\n\033[46mYour actions:\033[0m");
+          string action_inspect = announcer.question("1. Put card down...\n2. Go back...");
+
+          if (action_inspect == "1") {
+
+            // Enter PutCardDown() function, waiting for the user validation
+            // to proceed to deploy the card onto the battlefield
+            int validation = announcer.validate_card_down(card_instance, player);
+            if (validation) {
+              player.PutCardDown(card_instance);
+              cout << "\n\033[44mDeploying\033[0m " << card_instance.card_name << "..." << endl;
+              run_load_animation(ANIMATION_INTERVAL);
+            } else {
+              announcer.back();
+            }
+
+          } else {
+            announcer.back();
+          }
+          
+        } else {
+
+          // Enter PutCardDown() function, waiting for the user validation
+          // to proceed to deploy the card onto the battlefield
+          int validation = announcer.validate_card_down(card_instance, player);
+          if (validation) {
+            player.PutCardDown(card_instance);
+            cout << "\n\033[44mDeploying\033[0m " << card_instance.card_name << "..." << endl;
+            run_load_animation(ANIMATION_INTERVAL);
+          } else {
+            announcer.back();
+          }
+        };
 
       } else {
-        announcer.say("\n\033[46mGoing back to the main panel\033[0m\n");
-        run_load_animation(ANIMATION_INTERVAL);
-        continue;
+        announcer.back();
       }
 
     } else if (command == "2") {
@@ -134,8 +165,8 @@ int main()
            << "==========================================\033[0m"
            << endl;
 
-      string are_you_sure = announcer.question("Are you sure you want to abandon the game?");
-      if (are_you_sure == "yes" || are_you_sure == "y") {
+      string are_you_sure = announcer.question("Are you sure you want to abandon the game?\n(yes or no)");
+      if (are_you_sure == "yes" || are_you_sure == "y" || are_you_sure == "1") {
         cout << "\n\033[1;31m===============\n" 
              << "= Surrendered =\n"
              << "===============\033[0m"
@@ -145,13 +176,12 @@ int main()
         return 0;
 
       } else {
-        announcer.say("\n\033[46mGoing back to the main panel\033[0m\n");
-        run_load_animation(ANIMATION_INTERVAL);
+        announcer.back();
       }
 
     }
 
-  } while (lower(command) != "quit");  
+  } while (lower(command) != "quit" || lower(command) != "q");  
   
   return 0;
 }

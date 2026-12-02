@@ -1,6 +1,8 @@
 #pragma once
 
 #include <string>
+#include "Card.h"
+#include "Competitor.h"
 
 class Announcer {
   public:
@@ -8,4 +10,6 @@ class Announcer {
     void say(std::string sentence);
     int greet();
     int validate_number_choice(std::string str_int);
+    void back(std::string overwrite = "");
+    int validate_card_down(Card card_obj, Competitor player);
 };

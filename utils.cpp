@@ -13,6 +13,7 @@ int DEBUFF_TOTAL = 1;
 int SPELL_TOTAL = 1;
 int DECK_CARDS_TOTAL = 50;
 int CARD_ID_LENGTH = 6;
+int ANIMATION_INTERVAL = 50;
 
 string lower(string word) {
 
