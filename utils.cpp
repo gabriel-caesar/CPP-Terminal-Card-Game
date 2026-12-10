@@ -4,6 +4,7 @@
 #include <string>
 #include <cctype>
 #include <cstdlib>
+#include <vector>
 
 using namespace std;
 
@@ -14,6 +15,7 @@ int SPELL_TOTAL = 1;
 int DECK_CARDS_TOTAL = 50;
 int CARD_ID_LENGTH = 6;
 int ANIMATION_INTERVAL = 50;
+vector<int> GRID_DIMENSIONS = {10,50};
 
 string lower(string word) {
 
@@ -64,4 +66,16 @@ string neatify_word(string word_str, int multiple) {
     }
   }
   return neat_word;
+}
+
+std::string get_card_initials(std::string full_card_name) {
+  std::string initials = "";
+  initials += full_card_name[0];
+  for (int i = 0; i < full_card_name.length(); i++) {
+    if (full_card_name[i] == ' ') {
+      initials+= full_card_name[i+1];
+    }
+  }
+
+  return initials;
 }

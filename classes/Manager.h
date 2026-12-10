@@ -1,10 +1,14 @@
 #pragma once
 
 #include "Card.h"
+#include "Competitor.h"
 #include <vector>
 
 class Manager {
   public:
     std::vector<std::string> combat_log;
     int turn;
+
+    void DrawBattlefield(std::vector<Card> c1_bf, std::vector<Card> c2_bf);
+    void InspectCard(Card card_obj);
 };

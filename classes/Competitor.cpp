@@ -46,24 +46,21 @@ void Competitor::PutCardDown(Card card_obj) {
 
 }
 
-void Competitor::InspectCard(Card card_obj) {
-  // Creating the card name header based on the name length
-  std::string header_art = "====";
-  for (int i = 0; i < card_obj.card_name.length(); i++) 
-    header_art += "=";
-  
-  // Drawing the card header name
-  std::cout << "\n\033[1;33m" << header_art << std::endl 
-        << "=\033[0;32m " << card_obj.card_name << " \033[1;33m=" << std::endl
-        << header_art << "\033[0m"  
-        << std::endl;
+void Competitor::show_cards_list(std::string src) {
+  std::vector<Card> iterator = src == "hands" ? hands : battlefield;
 
-  // Card properties
-  std::cout << "\033[1;33mAttack: \033[0m" << card_obj.attack << std::endl 
-            << "\033[1;33mHealth: \033[0m" << card_obj.hp << std::endl
-            << "\033[1;33mCost: \033[0m" << card_obj.mana_cost << std::endl
-            << "\033[1;33mID: \033[0m" << card_obj.instance_id << std::endl
-            << "\033[1;33mType: \033[0m" << card_obj.card_type << std::endl;
-
-  
+  for (int i = 0; i < iterator.size(); i++) {
+    if (src == "hands") {
+      std::cout << i + 1 << ". " 
+           << "\033[1;33mName: \033[0m" << iterator[i].card_name << " " 
+           << "\033[1;33mType: \033[0m" << iterator[i].card_type << " "
+           << "\033[1;33mCost: \033[0m" << iterator[i].mana_cost << std::endl;
+    } else {
+      std::cout << i + 1 << ". " 
+           << "\033[1;33mName: \033[0m" << iterator[i].card_name << " " 
+           << "\033[1;33mAttack: \033[0m" << iterator[i].attack << " "
+           << "\033[1;33mHealth: \033[0m" << iterator[i].hp << " "
+           << "\033[1;33mType: \033[0m" << iterator[i].card_type << std::endl;
+    }
+  }
 }

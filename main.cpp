@@ -31,7 +31,12 @@ int main()
   
   // Get the user name
   string name;
-  name = announcer.question("What is your name, adventurer?", false, false);
+  name = announcer.question("What is your name, adventurer?", true, false);
+  
+  // Validate user name
+  while (!regex_match(name, regex("^[a-zA-Z]+$")) || name.length() > 15) {
+    name = announcer.question("Format your name as a single word, no spaces, special symbols or numbers, please. Also, keep it in the range of 15 characters.", true, false);
+  }
 
   cout << endl; // New line separator
   
@@ -47,6 +52,7 @@ int main()
   string draw_cards = announcer.question("Are you ready to draw your cards? (yes or no)");
 
   if (draw_cards == "yes" || draw_cards == "y" || draw_cards == "1") {
+    cout << "\n\033[44mDrawing cards...\033[0m  ";
     run_load_animation(ANIMATION_INTERVAL);
     player.feed_deck(); // Creates the deck for the player
     bot.feed_deck(); // Creates the bot deck
@@ -84,12 +90,7 @@ int main()
 
     if (command == "1") {
       cout << endl;
-      for (int i = 0; i < player.hands.size(); i++) {
-        cout << i + 1 << ". " 
-             << "\033[1;33mName: \033[0m" << player.hands[i].card_name << " " 
-             << "\033[1;33mType: \033[0m" << player.hands[i].card_type << " "
-             << "\033[1;33mCost: \033[0m" << player.hands[i].mana_cost << endl;
-      }
+      player.show_cards_list("hands");
 
       // Player actions regarding hands cards
       cout << endl;
@@ -105,7 +106,7 @@ int main()
         int is_validated = announcer.validate_number_choice(card_choice_index);
 
         // Validate if the card index selected exists in the competitor's hands
-        while(!is_validated) {
+        while(!is_validated || std::stoi(card_choice_index) > player.hands.size()) {
           card_choice_index = announcer.question("\033[1;31mAttention!\033[0m - Couldn't find the desired card. Your answer should be one number alone. If you want to go back to the next panel, select a valid card and then go back.");
           is_validated = announcer.validate_number_choice(card_choice_index);
         }
@@ -116,39 +117,16 @@ int main()
         // Handling which function to call depending if the 
         // user wants to inspect or put down the card
         if (action == "inspect") {
-          player.InspectCard(card_instance);
-          announcer.say("\n\033[46mYour actions:\033[0m");
-          string action_inspect = announcer.question("1. Put card down...\n2. Go back...");
+          std::string action_inspect = announcer.issue_inspect_card(card_instance, manager, "1. Put card down...\n2. Go back...");
 
           if (action_inspect == "1") {
-
-            // Enter PutCardDown() function, waiting for the user validation
-            // to proceed to deploy the card onto the battlefield
-            int validation = announcer.validate_card_down(card_instance, player);
-            if (validation) {
-              player.PutCardDown(card_instance);
-              cout << "\n\033[44mDeploying\033[0m " << card_instance.card_name << "..." << endl;
-              run_load_animation(ANIMATION_INTERVAL);
-            } else {
-              announcer.back();
-            }
-
+            announcer.issue_card_down(card_instance, player);
           } else {
             announcer.back();
           }
           
         } else {
-
-          // Enter PutCardDown() function, waiting for the user validation
-          // to proceed to deploy the card onto the battlefield
-          int validation = announcer.validate_card_down(card_instance, player);
-          if (validation) {
-            player.PutCardDown(card_instance);
-            cout << "\n\033[44mDeploying\033[0m " << card_instance.card_name << "..." << endl;
-            run_load_animation(ANIMATION_INTERVAL);
-          } else {
-            announcer.back();
-          }
+          announcer.issue_card_down(card_instance, player);
         };
 
       } else {
@@ -156,7 +134,58 @@ int main()
       }
 
     } else if (command == "2") {
-      cout << "Not implemented yet\n" << endl;
+      // Double checking if the player really wants to abandon the game
+      cout << "\n\033[1;33m=======================================================\n" 
+           << "=                     BATTLEFIELD                     =\n"
+           << "=======================================================\033[0m"
+           << endl;
+      manager.DrawBattlefield(player.battlefield, bot.battlefield);
+
+      // Actions
+      string bf_action = announcer.question("\n1. Inspect own battlefield cards...\n2. Check enemy's cards\n3. Go back...");
+
+      if (bf_action == "1") {
+        if (player.battlefield.size() <= 0) {
+          announcer.say("\n\033[44mNo cards found on your battlefield...\033[0m\n");
+          announcer.back();
+          continue;
+        }
+
+        cout << endl;
+        announcer.say("\033[44mBattlefield cards:\033[0m");
+        cout << endl;
+
+        // Lists all the battlefield cards
+        player.show_cards_list("bf");
+
+        // Player actions regarding battlefield cards
+        announcer.say("\n\033[46mYour actions:\033[0m");
+        std::string bf_action_2 = announcer.question("1. Inspect a card...\n2. Attack...\n3. Sacrifice...\n4. Go back...");
+
+        if (bf_action_2 == "1") {
+          std::string card_choice_index = announcer.question("\nSelect a card by their index number: ");
+          int is_validated = announcer.validate_number_choice(card_choice_index);
+  
+          // Validate if the card index selected exists in the competitor's hands
+          while(!is_validated || std::stoi(card_choice_index) > player.hands.size()) {
+            card_choice_index = announcer.question("\033[1;31mAttention!\033[0m - Couldn't find the desired card. Your answer should be one number alone. If you want to go back to the next panel, select a valid card and then go back.");
+            is_validated = announcer.validate_number_choice(card_choice_index);
+          }
+  
+          // Get the card by the index (subtract 1) from the competitor's hands
+          Card card_instance = player.hands[std::stoi(card_choice_index) - 1];
+  
+          // Handling which function to call depending if the 
+          // user wants to inspect or put down the card
+          manager.InspectCard(card_instance);
+          announcer.say("\n\033[46mYour actions:\033[0m");
+          string action_inspect = announcer.question("1. Put card down...\n2. Go back...");
+        }
+
+        
+
+      }
+
     } else if (command == "3") {
 
       // Double checking if the player really wants to abandon the game
@@ -185,3 +214,10 @@ int main()
   
   return 0;
 }
+
+/*
+- Added name validation
+- Switched the input method from cin() to getline() on greet()
+- Added an ASCII grid to represent the battlefield graphically
+- Made loading animations clearer by adding labels according to their action
+*/

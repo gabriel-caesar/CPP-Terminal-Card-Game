@@ -22,5 +22,5 @@ class Competitor {
     void feed_deck();
     Card search_hands_card(int id);
     void PutCardDown(Card card_obj);
-    void InspectCard(Card card_obj);
+    void show_cards_list(std::string src);
 };

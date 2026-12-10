@@ -1,2 +1,101 @@
 #include "Manager.h"
+#include "../utils.h"
 #include <iostream>
+#include <format>
+
+using namespace std;
+
+const int BF_PLAYER_ROW = 7;
+const int BF_PLAYER_CARDS_STATS_ROW = 8;
+const int BF_BOT_ROW = 2;
+
+/// Draws a grid to graphically represent the battlefield
+void Manager::DrawBattlefield(std::vector<Card> c1_bf, std::vector<Card> c2_bf) {
+  
+  for (int i = 0; i < GRID_DIMENSIONS[0]; i++) {
+    int c1_bf_index = 0;
+    int player_row_offset = 0;
+    for (int j = 0; j < GRID_DIMENSIONS[1]; j++) {
+
+      if (j == 0) {
+        if (i + 1 >= 10) 
+          std::cout << i + 1 << " |="; // Prints the left grid bar with 1 space
+        else
+          std::cout << i + 1 << "  |="; // Prints the left grid bar with 2 spaces
+      }
+
+      else if (j + 1 == GRID_DIMENSIONS[1]) std::cout << "=|"; // Prints the right grid bar
+
+      // If the iteration is in the player row
+      else if (i == BF_PLAYER_ROW || i == BF_PLAYER_CARDS_STATS_ROW) {
+
+        // Offsetting the card spacing according to what it is being drawn
+        int card_spacing = i == BF_PLAYER_ROW ? 6 : 4;
+
+        if (j % card_spacing == 0 && c1_bf.size() > 0) {
+          if (c1_bf_index + 1 <= c1_bf.size()) {
+            
+            // Crusader Priest == CP
+            string card_initials = get_card_initials(c1_bf[c1_bf_index].card_name);
+            int hp = c1_bf[c1_bf_index].hp;
+            int atk = c1_bf[c1_bf_index].attack;
+
+            // Updating the grid offset system between cards based on card names initials
+            
+            // Prints the card initials and its stats
+            if (i == BF_PLAYER_CARDS_STATS_ROW) {
+              std::string raw_stats = std::format("{0}/{1}", atk, hp);
+              std::string card_stats = std::format("\033[1;36m{}\033[0m", raw_stats);
+              if (player_row_offset != 0) player_row_offset += raw_stats.length() - 1;               
+              else player_row_offset += raw_stats.length();
+              std::cout << card_stats;
+
+            } else if (i = BF_PLAYER_ROW) {
+              if (player_row_offset != 0) player_row_offset += card_initials.length() - 1;               
+              else player_row_offset += card_initials.length();
+              std::cout << std::format("\033[1;33m{}\033[0m", card_initials);
+            }
+            
+            // Updates the count of cards in the battlefield
+            c1_bf_index++;
+          } else {
+            if (j < GRID_DIMENSIONS[1] - player_row_offset)
+            std::cout << " ";
+          }
+          
+        } else  {
+          if (j < GRID_DIMENSIONS[1] - player_row_offset)
+          std::cout << " ";
+        }
+        
+      }
+      
+      else if (i == 0 || i + 1 == GRID_DIMENSIONS[0]) std::cout << "=";
+      else std::cout << " ";
+    }
+
+    std::cout << endl;
+  }
+}
+
+void Manager::InspectCard(Card card_obj) {
+  // Creating the card name header based on the name length
+  std::string header_art = "====";
+  for (int i = 0; i < card_obj.card_name.length(); i++) 
+    header_art += "=";
+  
+  // Drawing the card header name
+  std::cout << "\n\033[1;33m" << header_art << std::endl 
+        << "=\033[0;32m " << card_obj.card_name << " \033[1;33m=" << std::endl
+        << header_art << "\033[0m"  
+        << std::endl;
+
+  // Card properties
+  std::cout << "\033[1;33mAttack: \033[0m" << card_obj.attack << std::endl 
+            << "\033[1;33mHealth: \033[0m" << card_obj.hp << std::endl
+            << "\033[1;33mCost: \033[0m" << card_obj.mana_cost << std::endl
+            << "\033[1;33mID: \033[0m" << card_obj.instance_id << std::endl
+            << "\033[1;33mType: \033[0m" << card_obj.card_type << std::endl;
+
+  
+}
