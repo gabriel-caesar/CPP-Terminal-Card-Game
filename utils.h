@@ -10,6 +10,7 @@ extern int SPELL_TOTAL;
 extern int DECK_CARDS_TOTAL;
 extern int CARD_ID_LENGTH;
 extern int ANIMATION_INTERVAL;
+extern int N_START_CARDS;
 extern std::vector<int> GRID_DIMENSIONS;
 
 std::string lower(std::string word);

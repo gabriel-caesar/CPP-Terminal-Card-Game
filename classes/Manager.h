@@ -7,7 +7,7 @@
 class Manager {
   public:
     std::vector<std::string> combat_log;
-    int turn;
+    int turn = 0;
 
     void DrawBattlefield(std::vector<Card> c1_bf, std::vector<Card> c2_bf);
     void InspectCard(Card card_obj);

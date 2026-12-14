@@ -1,6 +1,7 @@
 #include <iostream>
 #include <string>
 #include <regex>
+#include <format>
 #include <ctime>
 #include <cstdlib>
 #include <iomanip>
@@ -8,10 +9,9 @@
 #include "classes/Announcer.h"
 #include "classes/Competitor.h"
 #include "classes/Manager.h"
+#include "additional.h"
 
 using namespace std;
-
-const int N_START_CARDS = 7;
 
 int main()
 {
@@ -19,10 +19,21 @@ int main()
   // numbers come differently than the last program execution
   srand(time(0));
 
+  vector<string> random_bot_names = { 
+    "Arthas", 
+    "Nicol Bolas",
+    "Ner'zul",
+    "Thanos",
+    "Illidan",
+    "Tormentum",
+    "Magtheridon",
+    "Balanar",
+  };
+
   // Instantiating classes
   Announcer announcer;
   Competitor player("");
-  Competitor bot("bot");
+  Competitor bot(random_bot_names[randint(0, random_bot_names.size() - 1)]);
   Manager manager;
 
   // Program boot up question
@@ -72,8 +83,11 @@ int main()
 
   announcer.say("\n\033[1;31mThe game begins!\033[0m");
 
+  announcer.say(format("\nYou play against \033[1;31m{}\033[0m.", bot.name));
+
   do {
     
+    // Player status bar
     announcer.say("\n\033[1;33m================================================================\033[0m");
     cout 
          << "\033[1;33m=\033[0m" << setw(20) << right << "\033[1;32mHP: \033[0m" << player.health << " " 
@@ -83,10 +97,22 @@ int main()
          << "\033[1;32mBattlefield: \033[0m" << player.battlefield.size() 
          << setw(20) << right << " \033[1;33m=\033[0m" << endl;
     announcer.say("\033[1;33m================================================================\033[0m\n");
-    
-    cout << "\033[1;34m" << player.name << "\033[0m"
-         << "'s turn, ready yourself.\n" << endl;
-    command = announcer.question("1. Check your hands...\n2. Check the battlefield...\n3. Surrender...\n");
+
+    // Bot provoke lines
+    announcer.say(
+      format("\033[1;31m{0}\033[0m says: {1}\n", bot.name, provoke_lines[randint(0, provoke_lines.size() - 1)])
+    );
+
+    announcer.say(format("\033[1;34m{}\033[0m's turn, ready yourself.\n", player.name));
+
+    command = announcer.question("1. Check your hands...\n2. Check the battlefield...\n3. End turn...\n4. Surrender...\n");
+
+
+    /*
+      ==============================================================================================
+      =                                    CHECK YOUR HANDS                                        =
+      ==============================================================================================
+    */
 
     if (command == "1") {
       cout << endl;
@@ -120,18 +146,54 @@ int main()
           std::string action_inspect = announcer.issue_inspect_card(card_instance, manager, "1. Put card down...\n2. Go back...");
 
           if (action_inspect == "1") {
-            announcer.issue_card_down(card_instance, player);
+            
+            // Makes sure the player made the right choice
+            // on which card to put down
+            int final_choice = announcer.issue_card_down(card_instance, player);
+            if (final_choice) {
+              int success = player.put_card_down(card_instance);
+
+              if (success) {
+                announcer.say(format("\n\033[44mDeploying\033[0m {}...", card_instance.card_name));
+                run_load_animation(ANIMATION_INTERVAL);
+              } else {
+                announcer.say(format("\n\033[41mUnable to summon {} due to insufficient mana...\033[0m", card_instance.card_name));
+                announcer.back();
+              }
+            }
+
           } else {
             announcer.back();
           }
           
         } else {
-          announcer.issue_card_down(card_instance, player);
+
+          // Makes sure the player made the right choice
+          // on which card to put down
+          int final_choice = announcer.issue_card_down(card_instance, player);
+          if (final_choice) {
+            int success = player.put_card_down(card_instance);
+            
+            if (success) {
+              announcer.say(format("\n\033[44mDeploying\033[0m {}...", card_instance.card_name));
+              run_load_animation(ANIMATION_INTERVAL);
+            } else {
+              announcer.say(format("\n\033[41mUnable to summon {} due to insufficient mana...\033[0m", card_instance.card_name));
+              run_load_animation(ANIMATION_INTERVAL);
+            }
+          }
+
         };
 
       } else {
         announcer.back();
       }
+
+    /*
+      ==============================================================================================
+      =                                  CHECK YOUR BATTLEFIELD                                    =
+      ==============================================================================================
+    */
 
     } else if (command == "2") {
       // Double checking if the player really wants to abandon the game
@@ -147,21 +209,22 @@ int main()
       if (bf_action == "1") {
         if (player.battlefield.size() <= 0) {
           announcer.say("\n\033[44mNo cards found on your battlefield...\033[0m\n");
-          announcer.back();
+          run_load_animation(ANIMATION_INTERVAL);
           continue;
         }
 
+        // Title for battlefield cards
         cout << endl;
         announcer.say("\033[44mBattlefield cards:\033[0m");
         cout << endl;
-
+        
         // Lists all the battlefield cards
         player.show_cards_list("bf");
-
+        
         // Player actions regarding battlefield cards
         announcer.say("\n\033[46mYour actions:\033[0m");
-        std::string bf_action_2 = announcer.question("1. Inspect a card...\n2. Attack...\n3. Sacrifice...\n4. Go back...");
-
+        std::string bf_action_2 = announcer.question("1. Inspect a card to attack or sacrifice...\n2. Go back...");
+        
         if (bf_action_2 == "1") {
           std::string card_choice_index = announcer.question("\nSelect a card by their index number: ");
           int is_validated = announcer.validate_number_choice(card_choice_index);
@@ -171,22 +234,68 @@ int main()
             card_choice_index = announcer.question("\033[1;31mAttention!\033[0m - Couldn't find the desired card. Your answer should be one number alone. If you want to go back to the next panel, select a valid card and then go back.");
             is_validated = announcer.validate_number_choice(card_choice_index);
           }
-  
+          
           // Get the card by the index (subtract 1) from the competitor's hands
           Card card_instance = player.hands[std::stoi(card_choice_index) - 1];
-  
+          
           // Handling which function to call depending if the 
           // user wants to inspect or put down the card
           manager.InspectCard(card_instance);
           announcer.say("\n\033[46mYour actions:\033[0m");
-          string action_inspect = announcer.question("1. Put card down...\n2. Go back...");
+          string action_inspect = announcer.question("1. Attack...\n2. Sacrifice...\n3. Go back...");
         }
 
         
+      } else if (bf_action == "2") {
+        // Title for battlefield cards
+        cout << endl;
+        announcer.say(format("\033[1;31m{}'s battlefield cards:\033[0m", bot.name));
+        cout << endl;
+
+        // Lists all the battlefield cards
+        bot.show_cards_list("bf", 0);
+
+        // Player actions regarding battlefield cards
+        announcer.say("\n\033[46mYour actions:\033[0m");
+        std::string bf_action_2 = announcer.question("1. Go back...");
+        announcer.back();
+      }
+
+    /*
+      ==============================================================================================
+      =                                       END TURN                                             =
+      ==============================================================================================
+    */
+
+    } else if (command == "3") {
+      // Increment the turn
+      manager.turn++;
+
+      announcer.say(format("\n\033[1;44m{}'s turn, get ready.\033[0m", bot.name));
+
+      // Run bot thinking animation
+      announcer.say(format("\n\033[1;31m{}\033[0m is thinking... ", bot.name));
+      run_load_animation(ANIMATION_INTERVAL + 30);
+
+      /*
+        Check if it is possible to put down a creature
+          - Try putting the strongest card.
+          - If no creature available, go by order:
+          - Creature, spell, buff & debuff.
+      */
+
+      if (!bot.card_sickness) {
+
+        bot.bot_plays();
 
       }
 
-    } else if (command == "3") {
+    /*
+      ==============================================================================================
+      =                                           QUIT                                             =
+      ==============================================================================================
+    */
+    } else if (command == "4") {
 
       // Double checking if the player really wants to abandon the game
       cout << "\n\033[1;31m==========================================\n" 
@@ -216,8 +325,12 @@ int main()
 }
 
 /*
-- Added name validation
-- Switched the input method from cin() to getline() on greet()
-- Added an ASCII grid to represent the battlefield graphically
-- Made loading animations clearer by adding labels according to their action
+- Refactored code regarding summoning cards
+- Cards are now put down through the main file: main.cpp
+- Create a dedicated function to check sufficient mana to summon cards
+- Began to implement the bot behavior
+- The bot can now deploy creatures through a recursive behavior
+- Added provoke and summon lines to the bot
+- Added real names to the bot
+- Checking the battlefield now shows the enemies' cards as well
 */

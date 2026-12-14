@@ -1,9 +1,9 @@
 #include "Competitor.h"
 #include "Deck.h"
 #include "Card.h"
-#include <string>
-#include <iostream>
-#include <iomanip>
+#include "../additional.h"
+#include "../utils.h"
+#include <format>
 
 Competitor::Competitor(std::string player_name) {
   name = player_name;
@@ -31,7 +31,83 @@ Card Competitor::search_hands_card(int id) {
   return found_card;
 }
 
-void Competitor::PutCardDown(Card card_obj) {
+Card Competitor::get_hands_card_by_type(std::string card_type, std::vector<Card> hands_copy) {
+  Card card_to_summon("null", 0, 0, 0, "null", 0);
+
+  if (card_type == "Creature") {
+
+    for (const Card& c : hands_copy) {
+      // Check if any card of the desired type exists within hands
+      if (c.card_type == card_type && c.card_name == "null")
+        card_to_summon = c; // Reassign null card to the first creature found
+      
+      // Compare if the current card is the strongest, otherwise reassign it
+      if (c.attack > card_to_summon.attack && c.card_type == card_type) {
+        card_to_summon = c;
+      }
+
+    }
+
+  } else if (card_type == "Spell") {
+    for (const Card& c : hands_copy) {
+      // Check if any card of the desired type exists within hands
+      if (c.card_type == card_type && c.card_name == "null")
+        card_to_summon = c;
+
+      // If no card of the desired type was found, 
+      // the function skips any useless checks.
+      if (card_to_summon.card_name != "null") {
+        if (stance == "Defensive") { // Look for healing spells
+          for (const Card& c : hands_copy) {
+            if (c.hp > 0 && c.hp > card_to_summon.hp && c.card_type == card_type)
+              card_to_summon = c;
+          }
+          
+        } else if (stance == "Aggresive") { // Look for damage spells
+          for (const Card& c : hands_copy) {
+            if (c.attack > 0 && c.attack > card_to_summon.attack && c.card_type == card_type)
+              card_to_summon = c;
+          }
+  
+        }
+      }
+      
+    }
+
+    
+  } else if (card_type == "Buff") {
+
+  } else { // Debuff
+    
+  }
+
+
+  // Finally, check if there is enough mana to summon the card
+  if (card_to_summon.card_name != "null") {
+    int result = handle_mana(card_to_summon.mana_cost);
+    if (result != mana) {
+
+      // Filtering the card that can't be put down due to insufficient mana
+      std::vector<Card> updated_hands;
+      for (const Card& c : hands_copy) {
+        if (c.instance_id != card_to_summon.instance_id)
+          updated_hands.push_back(c);
+      }
+
+      // Recursively function call with the new version of the hands vector
+      return get_hands_card_by_type(card_type, updated_hands);
+    }
+
+  }
+
+  return card_to_summon;
+}
+
+/// @brief Runs a check for whether a card is summonable or not. If it is, puts the desired card down.
+/// @param card_obj The card to be put down.
+/// @return Returns a signal telling the program if the action was successful or not. 
+/// @return If not, the player didn't have enough mana (this check doesn't matter for the bot).
+int Competitor::put_card_down(Card card_obj) {
   // Takes the card_obj from the player.hands
   // and moves it to player.battlefield
   int card_index = 0;
@@ -40,27 +116,88 @@ void Competitor::PutCardDown(Card card_obj) {
       card_index = i;
   }
 
+  int result = handle_mana(card_obj.mana_cost);
+  if (result != mana)
+    return 0;
+
   hands.erase(hands.begin() + card_index);
   battlefield.push_back(card_obj);
-  mana -= card_obj.mana_cost;
+
+  return 1;
 
 }
 
-void Competitor::show_cards_list(std::string src) {
+void Competitor::show_cards_list(std::string src, int color) {
   std::vector<Card> iterator = src == "hands" ? hands : battlefield;
+
+  // Yellow color for player's cards, red for bot's cards
+  std::string stat_color = color ? "\033[1;33m" : "\033[1;41m";
 
   for (int i = 0; i < iterator.size(); i++) {
     if (src == "hands") {
       std::cout << i + 1 << ". " 
-           << "\033[1;33mName: \033[0m" << iterator[i].card_name << " " 
-           << "\033[1;33mType: \033[0m" << iterator[i].card_type << " "
-           << "\033[1;33mCost: \033[0m" << iterator[i].mana_cost << std::endl;
+           << std::format("{}Name: \033[0m", stat_color) << iterator[i].card_name << " " 
+           << std::format("{}Type: \033[0m", stat_color) << iterator[i].card_type << " "
+           << std::format("{}Cost: \033[0m", stat_color) << iterator[i].mana_cost << std::endl;
     } else {
       std::cout << i + 1 << ". " 
-           << "\033[1;33mName: \033[0m" << iterator[i].card_name << " " 
-           << "\033[1;33mAttack: \033[0m" << iterator[i].attack << " "
-           << "\033[1;33mHealth: \033[0m" << iterator[i].hp << " "
-           << "\033[1;33mType: \033[0m" << iterator[i].card_type << std::endl;
+           << std::format("{}Name: \033[0m", stat_color) << iterator[i].card_name << " " 
+           << std::format("{}Attack: \033[0m", stat_color) << iterator[i].attack << " "
+           << std::format("{}Health: \033[0m", stat_color) << iterator[i].hp << " "
+           << std::format("{}Type: \033[0m", stat_color) << iterator[i].card_type << std::endl;
     }
+  }
+}
+
+/// @brief Checks if the mana cost provided is affordable.
+/// @param card_mana_cost Card mana value.
+/// @return Returns the competitor's current mana value if the card is affordable to put down,
+/// @return otherwise it returns the difference between the cost and the current mana.
+int Competitor::handle_mana(int card_mana_cost) {
+  int result = mana - card_mana_cost;
+
+  if (result < 0) {
+    return result;
+  } else {
+    mana -= card_mana_cost;
+    return mana;
+  }
+
+}
+
+void Competitor::bot_plays() {
+  
+  switch (card_sickness) {
+    case 0: {
+      Card card_to_summon = get_hands_card_by_type("Creature", hands);
+      if (card_to_summon.card_name == "null") {
+        card_sickness++;
+        bot_plays();
+      } else {
+        std::cout << "\n\033[1;31m" 
+                  << name << "\033[0m summons \033[1;33m" 
+                  << card_to_summon.card_name 
+                  << "\033[0m..."
+                  << std::endl;
+        put_card_down(card_to_summon);
+        std::cout << summon_card_lines[randint(0, summon_card_lines.size() - 1)] << std::endl;
+        run_load_animation(ANIMATION_INTERVAL + 30);
+        // Recursively call the function again
+      }
+
+      break;
+    }
+
+    case 1:
+      // spell
+      break;
+    case 2:
+      // buff
+      break;
+    case 3:
+      // debuff
+      break;
+    default:
+      break;
   }
 }

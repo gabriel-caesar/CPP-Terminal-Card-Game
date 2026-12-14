@@ -7,14 +7,27 @@ using namespace std;
 
 const int BF_PLAYER_ROW = 7;
 const int BF_PLAYER_CARDS_STATS_ROW = 8;
+const int BF_BOT_CARDS_STATS_ROW = 1;
 const int BF_BOT_ROW = 2;
 
 /// Draws a grid to graphically represent the battlefield
 void Manager::DrawBattlefield(std::vector<Card> c1_bf, std::vector<Card> c2_bf) {
   
+  // Columns
   for (int i = 0; i < GRID_DIMENSIONS[0]; i++) {
-    int c1_bf_index = 0;
-    int player_row_offset = 0;
+    // Index to get cards from the battlefields
+    int bf_index = 0; 
+    // Offset based on the size of the card initials and card stats strings
+    int special_row_offset = 0;
+
+    // Selecting which battlefield to draw elements from
+    std::vector<Card> bf_iterator;
+    if (i == BF_PLAYER_ROW || i == BF_PLAYER_CARDS_STATS_ROW)
+      bf_iterator = c1_bf;
+    else
+      bf_iterator = c2_bf;
+
+    // Rows
     for (int j = 0; j < GRID_DIMENSIONS[1]; j++) {
 
       if (j == 0) {
@@ -26,46 +39,51 @@ void Manager::DrawBattlefield(std::vector<Card> c1_bf, std::vector<Card> c2_bf) 
 
       else if (j + 1 == GRID_DIMENSIONS[1]) std::cout << "=|"; // Prints the right grid bar
 
-      // If the iteration is in the player row
-      else if (i == BF_PLAYER_ROW || i == BF_PLAYER_CARDS_STATS_ROW) {
+      // If the iteration is in a competitor's row
+      else if (
+        i == BF_PLAYER_ROW ||
+        i == BF_PLAYER_CARDS_STATS_ROW ||
+        i == BF_BOT_ROW ||
+        i == BF_BOT_CARDS_STATS_ROW
+      ) {
 
         // Offsetting the card spacing according to what it is being drawn
-        int card_spacing = i == BF_PLAYER_ROW ? 6 : 4;
+        int card_spacing = i == BF_PLAYER_ROW || i == BF_BOT_ROW ? 6 : 4;
 
-        if (j % card_spacing == 0 && c1_bf.size() > 0) {
-          if (c1_bf_index + 1 <= c1_bf.size()) {
+        if (j % card_spacing == 0 && bf_iterator.size() > 0) {
+          if (bf_index + 1 <= bf_iterator.size()) {
             
             // Crusader Priest == CP
-            string card_initials = get_card_initials(c1_bf[c1_bf_index].card_name);
-            int hp = c1_bf[c1_bf_index].hp;
-            int atk = c1_bf[c1_bf_index].attack;
+            string card_initials = get_card_initials(bf_iterator[bf_index].card_name);
+            int hp = bf_iterator[bf_index].hp;
+            int atk = bf_iterator[bf_index].attack;
 
             // Updating the grid offset system between cards based on card names initials
             
             // Prints the card initials and its stats
-            if (i == BF_PLAYER_CARDS_STATS_ROW) {
+            if (i == BF_PLAYER_CARDS_STATS_ROW || i == BF_BOT_CARDS_STATS_ROW) {
               std::string raw_stats = std::format("{0}/{1}", atk, hp);
               std::string card_stats = std::format("\033[1;36m{}\033[0m", raw_stats);
-              if (player_row_offset != 0) player_row_offset += raw_stats.length() - 1;               
-              else player_row_offset += raw_stats.length();
+              if (special_row_offset != 0) special_row_offset += raw_stats.length() - 1;               
+              else special_row_offset += raw_stats.length();
               std::cout << card_stats;
 
-            } else if (i = BF_PLAYER_ROW) {
-              if (player_row_offset != 0) player_row_offset += card_initials.length() - 1;               
-              else player_row_offset += card_initials.length();
+            } else if (i == BF_PLAYER_ROW || i == BF_BOT_ROW) {
+              if (special_row_offset != 0) special_row_offset += card_initials.length() - 1;               
+              else special_row_offset += card_initials.length();
               std::cout << std::format("\033[1;33m{}\033[0m", card_initials);
             }
             
             // Updates the count of cards in the battlefield
-            c1_bf_index++;
+            bf_index++;
           } else {
-            if (j < GRID_DIMENSIONS[1] - player_row_offset)
-            std::cout << " ";
+            if (j < GRID_DIMENSIONS[1] - special_row_offset)
+              std::cout << " ";
           }
           
         } else  {
-          if (j < GRID_DIMENSIONS[1] - player_row_offset)
-          std::cout << " ";
+          if (j < GRID_DIMENSIONS[1] - special_row_offset)
+            std::cout << " ";
         }
         
       }

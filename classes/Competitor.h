@@ -3,13 +3,18 @@
 #include "Deck.h"
 #include <string>
 #include <vector>
+#include <iostream>
+#include <iomanip>
 
 class Competitor {
   public:
     // Properties
     std::string name;
+    std::string stance = "Aggresive"; // Bot use only
     int health;
     int mana;
+    int turn_phase = 0; // Bot use only
+    int card_sickness = 0; // Limits to putting one card down per turn (1: Creature; 2: Spell; Buff: 3; Debuff: 4)
     Deck deck;
     std::vector<Card> battlefield;
     std::vector<Card> graveyard;
@@ -21,6 +26,9 @@ class Competitor {
     // Functions
     void feed_deck();
     Card search_hands_card(int id);
-    void PutCardDown(Card card_obj);
-    void show_cards_list(std::string src);
+    Card get_hands_card_by_type(std::string card_type, std::vector<Card> hands_copy);
+    int put_card_down(Card card_obj);
+    void show_cards_list(std::string src, int color = 1);
+    int handle_mana(int card_mana_cost);
+    void bot_plays();
 };

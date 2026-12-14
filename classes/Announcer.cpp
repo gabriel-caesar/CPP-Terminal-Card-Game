@@ -66,7 +66,7 @@ void Announcer::back(std::string overwrite) {
 /// @param crd The instantiated card to be inspected.
 /// @param cmp Either the user or the A.I. being played against.
 /// @return The final decision after acknowledging the mana cost.
-int Announcer::calculate_mana_lost(Card crd, Competitor cmp) {
+int Announcer::mana_question(Card crd, Competitor cmp) {
 
   std::cout << "\nMana calculation: \033[31m" << cmp.mana
         << " - " << crd.mana_cost
@@ -84,17 +84,16 @@ int Announcer::calculate_mana_lost(Card crd, Competitor cmp) {
 /// @param crd The instantiated card to be inspected.
 /// @param cmp Either the user or the A.I. being played against.
 /// @return The decision to put down the card being inspected or go back to the main panel.
-void Announcer::issue_card_down(Card crd, Competitor& cmp) {
+int Announcer::issue_card_down(Card crd, Competitor& cmp) {
   // Enter PutCardDown() function, waiting for the user validation
   // to proceed to deploy the card onto the battlefield
-  int final_choice = calculate_mana_lost(crd, cmp);
+  int final_choice = mana_question(crd, cmp);
 
   if (final_choice) {
-    cmp.PutCardDown(crd);
-    std::cout << "\n\033[44mDeploying\033[0m " << crd.card_name << "... ";
-    run_load_animation(ANIMATION_INTERVAL);
+    return 1;
   } else {
     back();
+    return 0;
   }
 }
 
