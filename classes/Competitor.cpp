@@ -19,6 +19,10 @@ void Competitor::feed_deck() {
   deck.create_deck();
 }
 
+void Competitor::heal(int amount) {
+  health += amount;
+}
+
 Card Competitor::search_hands_card(int id) {
   Card found_card = Card("null", 0, 0, 0, "null", 0);
 
@@ -105,21 +109,20 @@ Card Competitor::get_hands_card_by_type(std::string card_type, std::vector<Card>
 
 /// @brief Runs a check for whether a card is summonable or not. If it is, puts the desired card down.
 /// @param card_obj The card to be put down.
+/// @param arr_name Name of the vector to put the card down from.
 /// @return Returns a signal telling the program if the action was successful or not. 
 /// @return If not, the player didn't have enough mana (this check doesn't matter for the bot).
-int Competitor::put_card_down(Card card_obj) {
-  // Takes the card_obj from the player.hands
-  // and moves it to player.battlefield
-  int card_index = 0;
-  for (int i = 0; i < hands.size(); i++) {
-    if (hands[i].instance_id == card_obj.instance_id)
-      card_index = i;
-  }
+int Competitor::put_card_down(Card card_obj, std::string arr_name) {
+
+  // Find the card index
+  int card_index = find_card_index(card_obj, arr_name);
 
   int result = handle_mana(card_obj.mana_cost);
   if (result != mana)
     return 0;
 
+  // Takes the card_obj from the player.hands
+  // and moves it to player.battlefield
   hands.erase(hands.begin() + card_index);
   battlefield.push_back(card_obj);
 
@@ -127,11 +130,37 @@ int Competitor::put_card_down(Card card_obj) {
 
 }
 
+/// @brief Discards the desired creature from the battlefield.
+/// @param card_obj Card object instance.
+void Competitor::discard_creature(Card &card_obj) {
+  int card_index = find_card_index(card_obj, "battlefield");
+  battlefield.erase(battlefield.begin() + card_index);
+}
+
+
+/// @brief Finds the index of a card inside of the given vector with `arr_name`.
+/// @param card_obj Card object instance.
+/// @param arr_name Name of the vector to iterate through.
+/// @return Returns the card index or 0.
+int Competitor::find_card_index(Card card_obj, std::string arr_name) {
+  int card_index = 0;
+  std::vector<Card> arr = arr_name == "hands" ? hands : arr_name == "Deck" ? deck.cards : battlefield;
+
+  for (int i = 0; i < arr.size(); i++) {
+    if (arr[i].instance_id == card_obj.instance_id)
+      card_index = i;
+  }
+  return card_index;
+}
+
+/// @brief Show all cards from the given `src`.
+/// @param src Either the competitor's hand or battlefield.
+/// @param color What color should the card properties be.
 void Competitor::show_cards_list(std::string src, int color) {
   std::vector<Card> iterator = src == "hands" ? hands : battlefield;
 
   // Yellow color for player's cards, red for bot's cards
-  std::string stat_color = color ? "\033[1;33m" : "\033[1;41m";
+  std::string stat_color = color ? "\033[1;33m" : "\033[1;31m";
 
   for (int i = 0; i < iterator.size(); i++) {
     if (src == "hands") {
@@ -172,15 +201,15 @@ void Competitor::bot_plays() {
       Card card_to_summon = get_hands_card_by_type("Creature", hands);
       if (card_to_summon.card_name == "null") {
         card_sickness++;
-        bot_plays();
+        return bot_plays();
       } else {
         std::cout << "\n\033[1;31m" 
                   << name << "\033[0m summons \033[1;33m" 
                   << card_to_summon.card_name 
                   << "\033[0m..."
                   << std::endl;
-        put_card_down(card_to_summon);
-        std::cout << summon_card_lines[randint(0, summon_card_lines.size() - 1)] << std::endl;
+        put_card_down(card_to_summon, "hands");
+        std::cout << summon_card_lines[randint(0, summon_card_lines.size() - 1)] << " ";
         run_load_animation(ANIMATION_INTERVAL + 30);
         // Recursively call the function again
       }
@@ -200,4 +229,25 @@ void Competitor::bot_plays() {
     default:
       break;
   }
+}
+
+/// @brief Controls the damage taken to the competitor's health.
+/// @param amount Damage amount.
+/// @return Returns if the competitor died or not.
+int Competitor::take_damage(int amount) {
+  health -= amount;
+  if (health <= 0)
+    return 1;
+  return 0;
+
+}
+
+/// @brief Erases the card object from the competitor's battlefield.
+/// @param card_obj Card object instance.
+void Competitor::kill_card(Card card_obj) {
+  // Find the card index
+  int card_index = find_card_index(card_obj, "battlefield");
+
+  // Remove the card from the battlefield and erase it
+  battlefield.erase(battlefield.begin() + card_index);
 }

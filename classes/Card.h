@@ -22,4 +22,9 @@ class Card {
       std::string instance_type,
       int i_id
     );
+
+    // Functions
+    void buff(Card buff_card);
+    int take_damage(int amount);
+    void heal(int amount);
 };

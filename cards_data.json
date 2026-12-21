@@ -97,21 +97,21 @@
     "hp": 0,
     "type": "Spell"
   },
-  "s2": {
+  "d1": {
     "name": "Break Armor",
     "mana_cost": 7,
     "attack": 0,
     "hp": -26,
-    "type": "Spell"
+    "type": "Debuff"
   },
-  "d1": {
+  "d2": {
     "name": "Hydra Acid Flask",
     "mana_cost": 19,
     "attack": -10,
     "hp": -20,
     "type": "Debuff"
   },
-  "d2": {
+  "d3": {
     "name": "Curse of Hatred",
     "mana_cost": 26,
     "attack": -29,

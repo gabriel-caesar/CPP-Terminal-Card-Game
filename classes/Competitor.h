@@ -27,8 +27,13 @@ class Competitor {
     void feed_deck();
     Card search_hands_card(int id);
     Card get_hands_card_by_type(std::string card_type, std::vector<Card> hands_copy);
-    int put_card_down(Card card_obj);
+    int put_card_down(Card card_obj, std::string arr_name);
+    int find_card_index(Card card_obj, std::string arr_name);
     void show_cards_list(std::string src, int color = 1);
     int handle_mana(int card_mana_cost);
     void bot_plays();
+    void heal(int amount);
+    int take_damage(int amount);
+    void kill_card(Card card_obj);
+    void discard_creature(Card &card_obj);
 };

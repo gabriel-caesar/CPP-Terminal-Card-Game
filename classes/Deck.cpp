@@ -10,6 +10,12 @@ void Deck::create_deck() {
   // Open the file for reading
   FILE* fp = fopen("cards_data.json", "r");
 
+  // Checking if the file exists
+  if (fp == nullptr) {
+    perror("Cards data not found.");
+    return;
+  }
+
   // Using a FileReadStream object to read the JSON file data
   char readBuffer[65536];
   rapidjson::FileReadStream is(fp, readBuffer, sizeof(readBuffer));
@@ -23,7 +29,7 @@ void Deck::create_deck() {
 
   struct {
     std::vector<char> types = {'c', 's', 'd', 'b'}; // Card types
-    std::vector<int> type_index = {9,2,2,4}; // How many of each card exists under the given type
+    std::vector<int> type_index = {9,1,2,4}; // How many of each card exists under the given type
     std::vector<int> iterations = {30,10,5,5}; // Cards to draw for each type
   } card_metadata;
 
@@ -56,15 +62,16 @@ int Deck::get_total_cards() {
   return cards.size();
 }
 
-// Card Deck::get_card_by_name(std::string c_name) {
-//   for (int i = 0; i < cards.size())
-// }
-
+/// @brief Draw cards from the deck object.
+/// @param n The amount of cards to draw.
+/// @return Returns a list of `n` drawn cards.
 std::vector<Card> Deck::draw_card(int n) {
   std::vector<Card> cards_drawn_list;
   for (int i = 0; i < n; i++) {
-    Card draw_card = cards[randint(0, cards.size())];
+    int card_index = randint(0, cards.size());
+    Card draw_card = cards[card_index];
     cards_drawn_list.push_back(draw_card);
+    cards.erase(cards.begin() + card_index);
   }
   return cards_drawn_list;
 }

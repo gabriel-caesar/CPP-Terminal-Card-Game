@@ -42,11 +42,13 @@ std::string Announcer::question(std::string sentence, bool long_r, bool lower_re
   return response;
 }
 
-void Announcer::say(std::string sentence) {
-  std::cout << sentence << std::endl;
+void Announcer::say(std::string sentence, int omit_endl) {
+  omit_endl ? std::cout << sentence : std::cout << sentence << std::endl;
 }
 
-/// Validates if the str_int is a single digit without any whitespaces, letters or extra symbols.
+/// @brief Validates if the str_int is a single digit without any whitespaces, letters or extra symbols.
+/// @param str_int The string to be tested.
+/// @return Returns an integer value to signal success or failure.
 int Announcer::validate_number_choice(std::string str_int) {
   if (std::regex_match(str_int, std::regex("^\\d$")))
     return 1;
@@ -58,7 +60,7 @@ int Announcer::validate_number_choice(std::string str_int) {
 void Announcer::back(std::string overwrite) {
   std::string msg = "\n\033[46mGoing back to the main panel\033[0m ";
   if (overwrite != "") msg = overwrite;
-  say(msg);
+  say(msg, 1);
   run_load_animation(ANIMATION_INTERVAL);
 }
 
@@ -66,12 +68,19 @@ void Announcer::back(std::string overwrite) {
 /// @param crd The instantiated card to be inspected.
 /// @param cmp Either the user or the A.I. being played against.
 /// @return The final decision after acknowledging the mana cost.
-int Announcer::mana_question(Card crd, Competitor cmp) {
+int Announcer::mana_question(Card crd, Competitor cmp, int non_creature) {
 
   std::cout << "\nMana calculation: \033[31m" << cmp.mana
         << " - " << crd.mana_cost
         << "\033[0m = \033[1;32m" << cmp.mana - crd.mana_cost << "\033[0m" << std::endl;
-  std::string msg = std::format("Are you sure you want to put \033[33m{}\033[0m down?\n(yes or no)", crd.card_name);
+        
+  std::string cast_or_summon = non_creature ? "cast" : "summon";
+                    
+                    
+  std::string msg = std::format(
+    "Are you sure you want to {0} \033[33m{1}\033[0m?\n(yes or no)", cast_or_summon, crd.card_name
+  );
+
   std::string validate = question(msg);
   if (validate == "yes" || validate == "y" || validate == "1")
     return 1;
@@ -84,10 +93,10 @@ int Announcer::mana_question(Card crd, Competitor cmp) {
 /// @param crd The instantiated card to be inspected.
 /// @param cmp Either the user or the A.I. being played against.
 /// @return The decision to put down the card being inspected or go back to the main panel.
-int Announcer::issue_card_down(Card crd, Competitor& cmp) {
-  // Enter PutCardDown() function, waiting for the user validation
+int Announcer::issue_card_down(Card crd, Competitor& cmp, int non_creature) {
+  // Enter issue_card_down() function, waiting for the user validation
   // to proceed to deploy the card onto the battlefield
-  int final_choice = mana_question(crd, cmp);
+  int final_choice = mana_question(crd, cmp, non_creature);
 
   if (final_choice) {
     return 1;

@@ -26,8 +26,8 @@ string lower(string word) {
   return word;
 };
 
-void run_load_animation(int anim_interval) {
-  for (int i = 0; i < 5; i++) {
+void run_load_animation(int anim_interval, int anim_duration) {
+  for (int i = 0; i < anim_duration; i++) {
     Sleep(anim_interval);
     cout << "\b\\" << flush;
     Sleep(anim_interval);
