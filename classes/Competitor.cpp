@@ -8,7 +8,7 @@
 Competitor::Competitor(std::string player_name) {
   name = player_name;
   deck = Deck();
-  health = 50;
+  health = 200;
   mana = 100;
   battlefield = {};
   graveyard = {};
@@ -88,8 +88,9 @@ Card Competitor::get_hands_card_by_type(std::string card_type, std::vector<Card>
 
   // Finally, check if there is enough mana to summon the card
   if (card_to_summon.card_name != "null") {
-    int result = handle_mana(card_to_summon.mana_cost);
-    if (result != mana) {
+    int result = mana - card_to_summon.mana_cost;
+    
+    if (result <= 0) {
 
       // Filtering the card that can't be put down due to insufficient mana
       std::vector<Card> updated_hands;
@@ -208,7 +209,9 @@ void Competitor::bot_plays() {
                   << card_to_summon.card_name 
                   << "\033[0m..."
                   << std::endl;
+
         put_card_down(card_to_summon, "hands");
+
         std::cout << summon_card_lines[randint(0, summon_card_lines.size() - 1)] << " ";
         run_load_animation(ANIMATION_INTERVAL + 30);
         // Recursively call the function again
@@ -235,6 +238,7 @@ void Competitor::bot_plays() {
 /// @param amount Damage amount.
 /// @return Returns if the competitor died or not.
 int Competitor::take_damage(int amount) {
+  if (amount < 0) amount = -amount; // Switching the amount's signal if it is negative
   health -= amount;
   if (health <= 0)
     return 1;
@@ -249,5 +253,17 @@ void Competitor::kill_card(Card card_obj) {
   int card_index = find_card_index(card_obj, "battlefield");
 
   // Remove the card from the battlefield and erase it
+  battlefield.erase(battlefield.begin() + card_index);
+}
+
+/// @brief Sacrificing a creature means to earn mana equal to the max hp of `card_obj`. Although the competitor earns mana, the cost of the sacrifice is to suffer from about twenty percent of the `card_obj`'s attack on the competitor's own health. This function will also handle erasing `card_obj` from `battlefield`.
+/// @param card_obj Card object instance.
+/// @param fight_back_value About twenty percent of the `card_obj` attack value.
+void Competitor::sacrifice(Card card_obj, int fight_back_value) {
+  health -= fight_back_value; // Pays the sacrifice price
+  mana += card_obj.max_hp; // Gains mana for the value of the creature max health points
+
+  // Removes the sacrificed creature from the player's battlefield
+  int card_index = find_card_index(card_obj, "battlefield");
   battlefield.erase(battlefield.begin() + card_index);
 }

@@ -50,7 +50,7 @@ void Announcer::say(std::string sentence, int omit_endl) {
 /// @param str_int The string to be tested.
 /// @return Returns an integer value to signal success or failure.
 int Announcer::validate_number_choice(std::string str_int) {
-  if (std::regex_match(str_int, std::regex("^\\d$")))
+  if (std::regex_match(str_int, std::regex("^\\d?\\d$")))
     return 1;
   else
     return 0;

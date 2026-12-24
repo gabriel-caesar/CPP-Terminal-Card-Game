@@ -36,4 +36,5 @@ class Competitor {
     int take_damage(int amount);
     void kill_card(Card card_obj);
     void discard_creature(Card &card_obj);
+    void sacrifice(Card card_obj, int fight_back_value);
 };

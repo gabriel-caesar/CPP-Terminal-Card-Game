@@ -7,11 +7,13 @@ class Card {
   public:
     // Properties
     std::string card_name;
-    int mana_cost;
-    int attack;
-    int hp;
     std::string card_type;
     int instance_id;
+    int mana_cost;
+    int attack;
+    int tapped;
+    int hp;
+    int max_hp;
 
     // Constructor
     Card(

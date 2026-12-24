@@ -114,6 +114,5 @@ void Manager::InspectCard(Card card_obj) {
             << "\033[1;33mCost: \033[0m" << card_obj.mana_cost << std::endl
             << "\033[1;33mID: \033[0m" << card_obj.instance_id << std::endl
             << "\033[1;33mType: \033[0m" << card_obj.card_type << std::endl;
-
   
 }

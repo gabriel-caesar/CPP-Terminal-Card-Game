@@ -1,5 +1,6 @@
 #include <string>
 #include "Card.h"
+#include <iostream>
 
 // Constructor
 Card::Card(
@@ -14,8 +15,10 @@ Card::Card(
   mana_cost = card_mana_cost;
   attack = card_attack;
   hp = card_hp;
+  max_hp = hp;
   card_type = instance_type;
   instance_id = i_id;
+  tapped = 0;
 };
  
 /// @brief Buffs the card to receive attack and health bonuses, however some buffs tune down the attack to gain more health or vice-versa.
@@ -31,6 +34,7 @@ void Card::buff(Card buff_card) {
 /// @param amount Damage amount.
 /// @return Returns if the card died or not.
 int Card::take_damage(int amount) {
+  if (amount < 0) amount = -amount; // Switching the amount's signal if it is negative
   hp -= amount;
   if (hp <= 0)
     return 1;
