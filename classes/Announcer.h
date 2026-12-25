@@ -1,9 +1,12 @@
 #pragma once
 
 #include <string>
-#include "Card.h"
 #include "Competitor.h"
+#include "Deck.h"
+#include "Card.h"
+#include "Announcer.h"
 #include "Manager.h"
+#include "../additional.h"
 #include "../utils.h"
 
 class Announcer {

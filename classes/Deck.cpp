@@ -68,7 +68,7 @@ int Deck::get_total_cards() {
 std::vector<Card> Deck::draw_card(int n) {
   std::vector<Card> cards_drawn_list;
   for (int i = 0; i < n; i++) {
-    int card_index = randint(0, cards.size());
+    int card_index = randint(0, cards.size() - 1);
     Card draw_card = cards[card_index];
     cards_drawn_list.push_back(draw_card);
     cards.erase(cards.begin() + card_index);

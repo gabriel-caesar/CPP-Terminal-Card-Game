@@ -1,8 +1,4 @@
 #include "Competitor.h"
-#include "Deck.h"
-#include "Card.h"
-#include "../additional.h"
-#include "../utils.h"
 #include <format>
 
 Competitor::Competitor(std::string player_name) {
@@ -141,7 +137,7 @@ void Competitor::discard_creature(Card &card_obj) {
 
 /// @brief Finds the index of a card inside of the given vector with `arr_name`.
 /// @param card_obj Card object instance.
-/// @param arr_name Name of the vector to iterate through.
+/// @param arr_name "hands", "Deck" or "battlefield".
 /// @return Returns the card index or 0.
 int Competitor::find_card_index(Card card_obj, std::string arr_name) {
   int card_index = 0;
@@ -195,24 +191,28 @@ int Competitor::handle_mana(int card_mana_cost) {
 
 }
 
-void Competitor::bot_plays() {
+void Competitor::bot_summoning_phase() {
   
   switch (card_sickness) {
     case 0: {
       Card card_to_summon = get_hands_card_by_type("Creature", hands);
       if (card_to_summon.card_name == "null") {
         card_sickness++;
-        return bot_plays();
+        return bot_summoning_phase();
       } else {
-        std::cout << "\n\033[1;31m" 
-                  << name << "\033[0m summons \033[1;33m" 
-                  << card_to_summon.card_name 
-                  << "\033[0m..."
-                  << std::endl;
+        
+        std::cout 
+          << std::format("\n\n\033[1;31m{0} summons \033[1;33m{1}\033[0m", name, card_to_summon.card_name) 
+          << std::endl;
 
         put_card_down(card_to_summon, "hands");
 
-        std::cout << summon_card_lines[randint(0, summon_card_lines.size() - 1)] << " ";
+        std::cout 
+          << std::format(
+            "\033[1;31m{0}\033[0m says: {1}   ", name,
+            summon_card_lines[randint(0, summon_card_lines.size() - 1)]
+          ) 
+          << std::endl;
         run_load_animation(ANIMATION_INTERVAL + 30);
         // Recursively call the function again
       }
@@ -266,4 +266,126 @@ void Competitor::sacrifice(Card card_obj, int fight_back_value) {
   // Removes the sacrificed creature from the player's battlefield
   int card_index = find_card_index(card_obj, "battlefield");
   battlefield.erase(battlefield.begin() + card_index);
+}
+
+void Competitor::bot_defense_phase(std::vector<Card*> defenders_arr, Competitor &player) {
+  
+  // Base condition | if there aren't attackers to defend against
+  if (player.get_tapped_cards().empty()) 
+    return;
+
+  // Assign the attacker 
+  Card *attacker = player.get_tapped_cards()[0]; 
+
+  // If there are any defendants left
+  if (defenders_arr.size() > 0) {
+    int defender_index = 0;
+    Card *defender = defenders_arr[defender_index];
+
+    // If the defender chosen will die from the attack, but the role can be
+    // reassigned to another creature possibly more resistant, do so
+    if (defender->hp - attacker->attack <= 0 && defenders_arr.size() > 1) {
+      // Filter the defenders array from the weak card
+      std::vector<Card*> filtered_arr;
+      for (Card *c : defenders_arr)
+        if (c->instance_id != defender->instance_id)
+          filtered_arr.push_back(c);
+      
+      return bot_defense_phase(filtered_arr, player); // Recursion call
+    } else { // Clash with the assigned defender
+      std::cout << std::format("\n\n\033[1;31m{0}\033[0m chose \033[1;41m{1}\033[0m to defend against \033[1;32m{2}\033[0m",
+      name, defender->card_name, attacker->card_name) << std::endl;
+
+      std::cout << std::format("\n\033[1;32m{0}\033[0m attacks: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m   ",
+      attacker->card_name, defender->hp, attacker->attack, defender->hp - attacker->attack);
+      run_load_animation(ANIMATION_INTERVAL + 30);
+      std::cout << std::endl;
+
+      std::cout << std::format("\033[1;31m{0}\033[0m defends: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m   ",
+      defender->card_name, attacker->hp, defender->attack, attacker->hp - defender->attack);
+      run_load_animation(ANIMATION_INTERVAL + 30);
+      std::cout << std::endl;
+
+      // Damage calculations
+      int d_died = defender->take_damage(attacker->attack);
+      int a_died = attacker->take_damage(defender->attack);
+
+      // If the defender dies
+      if (d_died) {
+        std::cout << format("\n\033[1;31m{} dies...\033[0m", defender->card_name) << std::endl;
+        discard_creature(*defender);
+      }
+      
+      // If the attacker dies
+      if (a_died) {
+        std::cout << format("\033[1;32m{} dies...\033[0m", attacker->card_name) << std::endl;
+        player.discard_creature(*attacker);
+      } 
+
+      // Clear the current defender from the defender array
+      defenders_arr.erase(defenders_arr.begin() + defender_index);
+
+    }
+  } else {
+    // Take damage on life
+    std::cout << std::format("\n\n\033[1;31m{0}\033[0m chose his bare skin and armor to defend against \033[1;32m{1}\033[0m",
+    name, attacker->card_name) << std::endl;
+
+    std::cout << std::format("\033[1;32m{0}\033[0m attacks: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m   ",
+    attacker->card_name, health, attacker->attack, health - attacker->attack);
+    run_load_animation(ANIMATION_INTERVAL + 30);
+    int bot_died = take_damage(attacker->attack);
+    if (bot_died) std::cout << format("\033[1;31m{}\033[0m died...", name);
+  }
+      
+  // Untap the most recent attacker so the other attackers are handled next recursive call
+  attacker->tapped = 0;
+
+  return bot_defense_phase(defenders_arr, player); // Recursion call
+
+  
+}
+
+/// @brief After `begin_turn()` has been called from the main program, this function untaps all cards from the competitor's battlefield that were previously tapped last turn.
+void Competitor::untap_battlefield_cards() {
+  for (Card &c : battlefield)
+    if (c.tapped)
+      c.tapped = 0;
+}
+
+/// @brief Get card pointers from the competitor's `battlefield`.
+/// @return Card pointers vector.
+std::vector<Card*> Competitor::get_tapped_cards() {
+  std::vector<Card*> tapped_cards;
+
+  for (Card &c : battlefield)
+    if (c.tapped)
+      tapped_cards.push_back(&c);
+
+  return tapped_cards;
+}
+
+/// @brief Tap all cards in the competitor's `battlefield` by turning `tapped` to 1.
+void Competitor::tap_all_cards() {
+  for (Card &c : battlefield) 
+  if (!c.tapped) c.tapped = 1;
+}
+
+/// @brief Untap all cards in the competitor's `battlefield` by turning `tapped` to 0.
+  void Competitor::untap_all_cards() {
+  for (Card &c : battlefield) 
+    if (c.tapped) c.tapped = 0;
+  
+}
+
+/// @brief Sacrifices all cards in the competitor's `battlefield` in exchange of mana.
+/// @return Returns the total amount of mana gained from the sacrifices.
+int Competitor::sacrifice_all_cards() {
+  int total_mana_gained = 0;
+  for (Card &c : battlefield) {
+    total_mana_gained += c.max_hp;
+    sacrifice(c, c.attack * 0.2);
+  }
+
+  return total_mana_gained;
 }

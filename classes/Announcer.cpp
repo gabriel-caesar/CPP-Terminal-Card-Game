@@ -58,7 +58,7 @@ int Announcer::validate_number_choice(std::string str_int) {
 
 /// Goes back to the main game panel
 void Announcer::back(std::string overwrite) {
-  std::string msg = "\n\033[46mGoing back to the main panel\033[0m ";
+  std::string msg = "\n\033[46mGoing back to the main panel\033[0m    ";
   if (overwrite != "") msg = overwrite;
   say(msg, 1);
   run_load_animation(ANIMATION_INTERVAL);

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Card.h"
-#include "Competitor.h"
 #include <vector>
 
 class Manager {
@@ -11,4 +10,5 @@ class Manager {
 
     void DrawBattlefield(std::vector<Card> c1_bf, std::vector<Card> c2_bf);
     void InspectCard(Card card_obj);
+    int FindCardIndex(Card card_obj);
 };

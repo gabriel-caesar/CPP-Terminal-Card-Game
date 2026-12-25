@@ -116,3 +116,16 @@ void Manager::InspectCard(Card card_obj) {
             << "\033[1;33mType: \033[0m" << card_obj.card_type << std::endl;
   
 }
+
+/// @brief Finds the `card_obj`'s index inside `clash_queue`.
+/// @param card_obj Card object instance.
+/// @return The card index.
+int Manager::FindCardIndex(Card card_obj) {
+  int card_index = 0;
+
+  for (int i = 0; i < clash_queue.size(); i++) {
+    if (clash_queue[i].instance_id == card_obj.instance_id)
+      card_index = i;
+  }
+  return card_index;
+}

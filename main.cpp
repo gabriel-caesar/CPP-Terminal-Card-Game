@@ -29,7 +29,7 @@ int put_creature_down(Card &card_instance, Competitor &cmp, Announcer &anc) {
     
     if (success) {
       cmp.card_sickness++;
-      anc.say(format("\n\033[44mSummoning\033[0m {}... ", card_instance.card_name), 1);
+      anc.say(format("\n\033[44mSummoning\033[0m {}...   ", card_instance.card_name), 1);
       run_load_animation(ANIMATION_INTERVAL);
     } else {
       anc.say(format("\n\033[41mUnable to summon {} due to insufficient mana... \033[0m", card_instance.card_name), 1);
@@ -153,9 +153,9 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
       }
 
       Card &c = cmp_2.battlefield[bf_index]; int died = 0;
-      anc.say(format("\nDebuffing health points: \033[1;33m{0} + {1}\033[0m = \033[1;31m{2}\033[0m   ", 
+      anc.say(format("\nDebuffing health points: \033[1;33m{0} - {1}\033[0m = \033[1;31m{2}\033[0m   ", 
         c.hp, -card_instance.hp, c.hp - (-card_instance.hp)));
-      anc.say(format("Debuffing attack points: \033[1;33m{0} + {1}\033[0m = \033[1;31m{2}\033[0m   ",
+      anc.say(format("Debuffing attack points: \033[1;33m{0} - {1}\033[0m = \033[1;31m{2}\033[0m   ",
         c.attack, -card_instance.attack, c.attack - (-card_instance.attack)), 1);
       if (card_instance.hp) died = c.take_damage(card_instance.hp); // Debuff health
       if (card_instance.attack) c.attack -= (-card_instance.attack); // Debuff attack
@@ -195,29 +195,30 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
         cmp.mana -= card_instance.mana_cost; // Spend mana
         run_load_animation(ANIMATION_INTERVAL, 15);
         if (cmp_died) anc.say(format("\n\n{} \033[33mdied...\033[0m", cmp_2.name));
-        return 0; // Stop the function execution
-      }
 
-      // Check if the indexed card is in the battlefield's bounds
-      int bf_index = stoi(c_index_n) - 2;
-      while (bf_index >= cmp_2.battlefield.size()) {
-        c_index_n = anc.question("Index out of bounds, try again:");
-        bf_index = stoi(c_index_n) - 2;
-      }
-
-      int died = 0;
-      Card &c = cmp_2.battlefield[bf_index]; 
-      anc.say(format("Damage calculation: \033[1;33m{0} - {1}\033[0m = \033[1;31m{2}\033[0m   ", 
+      } else {
+        // Check if the indexed card is in the battlefield's bounds
+        int bf_index = stoi(c_index_n) - 2;
+        while (bf_index >= cmp_2.battlefield.size()) {
+          c_index_n = anc.question("Index out of bounds, try again:");
+          bf_index = stoi(c_index_n) - 2;
+        }
+  
+        int died = 0;
+        Card &c = cmp_2.battlefield[bf_index]; 
+        anc.say(format("Damage calculation: \033[1;33m{0} - {1}\033[0m = \033[1;31m{2}\033[0m   ", 
         c.hp, card_instance.attack, c.hp - card_instance.attack), 1);
-      if (card_instance.attack) died = c.take_damage(card_instance.attack); // Attack health
-      cmp.card_sickness++; // Updating sickness
-      cmp.mana -= card_instance.mana_cost; // Spend mana
-      run_load_animation(ANIMATION_INTERVAL, 15);
-      
-      // If card died from the spell
-      if (died) {
-        anc.say(format("\n\n{} \033[33mdied...\033[0m", c.card_name));
-        cmp_2.discard_creature(c);
+        if (card_instance.attack) died = c.take_damage(card_instance.attack); // Attack health
+        cmp.card_sickness++; // Updating sickness
+        cmp.mana -= card_instance.mana_cost; // Spend mana
+        run_load_animation(ANIMATION_INTERVAL, 15);
+        
+        // If card died from the spell
+        if (died) {
+          anc.say(format("\n\n{} \033[33mdied...\033[0m", c.card_name));
+          cmp_2.discard_creature(c);
+        }
+
       };
 
     }
@@ -237,6 +238,9 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
 void begin_new_turn(Competitor &cmp, Manager &mgr, Announcer anc) {
   mgr.turn++;
   cmp.card_sickness = 0;
+
+  // Untap tapped cards
+  cmp.untap_battlefield_cards();
 
   if (cmp.deck.cards.size() <= 0)
     anc.say(format("\033[1;33m{}'s\033[0m deck ran out of cards, can't draw anymore", cmp.name));
@@ -348,10 +352,12 @@ int main()
       =                                     DEFENSE PHASE                                          =
       ==============================================================================================
     */
-    while (manager.clash_queue.size() > 0) {
+    while (!bot.get_tapped_cards().empty()) {
+
+      vector<Card*> tapped_cards = bot.get_tapped_cards();
 
       // Choosing who to defend with
-      announcer.say(format("\n\033[1;31m{}\033[0m is attacking you, choose your defenses:", bot.name));
+      announcer.say(format("\033[1;31m{}\033[0m is attacking you, choose your defenses:\n", bot.name));
       announcer.say(format("1. \033[1;33mDefend with\033[0m {} \033[1;44m(You)\033[0m", player.name));
       for (int i = 0; i < player.battlefield.size(); i++) {
         Card &c = player.battlefield[i];
@@ -359,7 +365,7 @@ int main()
       }
 
       // Get the defender
-      std::string defender_index = announcer.question("Select the defender by its index number: ");
+      std::string defender_index = announcer.question("\nSelect the defender by its index number: ");
       Card defender("null", 0,0,0,"null",0);
 
       if (defender_index == "1") {
@@ -376,9 +382,9 @@ int main()
       }
 
 
-      for (int i = 0; i < manager.clash_queue.size(); i++) {
-        Card &c = manager.clash_queue[i];
-        announcer.say(format("{0}. \033[1;33mDefend against\033[0m {1}",i+1, c.card_name));
+      for (int i = 0; i < tapped_cards.size(); i++) {
+        Card *c = tapped_cards[i];
+        announcer.say(format("{0}. \033[1;33mDefend against\033[0m {1}",i+1, c->card_name));
       }
 
       // Get the attacker
@@ -386,42 +392,42 @@ int main()
 
       // Reassigning the attacker index to match the clash queue indexing numbers
       attacker_index = to_string(stoi(attacker_index) - 1);
-      while (stoi(attacker_index) <= 0 && stoi(attacker_index) >= manager.clash_queue.size()) {
+      while (stoi(attacker_index) <= 0 && stoi(attacker_index) >= tapped_cards.size()) {
         attacker_index = announcer.question("Index out of bounds, try again: ");
         attacker_index = to_string(stoi(attacker_index) - 1);
       }
-      Card attacker = manager.clash_queue[stoi(attacker_index)];
+      Card *attacker = tapped_cards[stoi(attacker_index)];
 
       // Taking damage on health
       if (defender.card_name == player.name) {
         // Clash details
         announcer.say(format("\033[1;31m{0}\033[0m attacks: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m", 
-        attacker.card_name, player.health, attacker.attack, player.health - attacker.attack));
+        attacker->card_name, player.health, attacker->attack, player.health - attacker->attack));
         run_load_animation(ANIMATION_INTERVAL);
 
         // If the player died from the clash
-        int died = player.take_damage(attacker.attack);
+        int died = player.take_damage(attacker->attack);
         if (died) {
           announcer.say("\033[1;31mYou died\033[0m");
           break;
         }
       } else {
         // Take damage and figure out if any card dies
-        int d_died = defender.take_damage(attacker.attack);
-        int a_died = attacker.take_damage(defender.attack);
+        int d_died = defender.take_damage(attacker->attack);
+        int a_died = attacker->take_damage(defender.attack);
 
         // Battle details
         announcer.say(format("\033[1;32mDefender:\033[0m {}", defender.card_name));
-        announcer.say(format("\033[1;31mAttacker:\033[0m {}", attacker.card_name));
+        announcer.say(format("\033[1;31mAttacker:\033[0m {}", attacker->card_name));
         announcer.say("\033[1;33mThe clash begins...\033[0m");
         run_load_animation(ANIMATION_INTERVAL + 30);
         
         // Damage calculations
         announcer.say(format("\033[1;31m{0}\033[0m attacks: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m", 
-        attacker.card_name, defender.hp, attacker.attack, defender.hp - attacker.attack));
+        attacker->card_name, defender.hp, attacker->attack, defender.hp - attacker->attack));
         run_load_animation(ANIMATION_INTERVAL + 30);
         announcer.say(format("\033[1;32m{0}\033[0m defends: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m", 
-        defender.card_name, attacker.hp, defender.attack, attacker.hp - defender.attack));
+        defender.card_name, attacker->hp, defender.attack, attacker->hp - defender.attack));
         run_load_animation(ANIMATION_INTERVAL + 30);
 
         // If the defender dies
@@ -432,12 +438,10 @@ int main()
         
         // If the attacker dies
         if (a_died) {
-          announcer.say(format("\033[1;31m{} dies...\033[0m", attacker.card_name));
-          bot.discard_creature(attacker);
+          announcer.say(format("\033[1;31m{} dies...\033[0m", attacker->card_name));
+          bot.discard_creature(*attacker);
         }
 
-        // Update the clash queue
-        manager.clash_queue.erase(manager.clash_queue.begin() + (stoi(attacker_index) - 1));
       }
     }
 
@@ -490,7 +494,7 @@ int main()
             // Check what type of card will be summoned: castable or creature
             if (card_instance.card_type == "Creature") {
               int sick = put_creature_down(card_instance, player, announcer);
-              if (sick) announcer.say("\033[1;31mCreature sickness\033[0m | Can't summon more creatures this turn.", 1);
+              if (sick) announcer.say("\033[1;31mCreature sickness\033[0m | Can't summon more creatures this turn.   ", 1);
               run_load_animation(ANIMATION_INTERVAL + 30);
             } else {
               int sick = put_castable_down(card_instance, player, bot, announcer);
@@ -541,7 +545,7 @@ int main()
       manager.DrawBattlefield(player.battlefield, bot.battlefield);
 
       // Actions
-      string bf_action = announcer.question("\n1. Inspect own battlefield cards...\n2. Check enemy's cards\n3. Go back...");
+      string bf_action = announcer.question("\n1. Inspect own battlefield cards...\n2. Check enemy's cards...\n3. Tap all cards...\n4. Untap all cards...\n5. Sacrifice all cards...\n6. Go back...");
 
       if (bf_action == "1") { // ====================== INSPECT OWN BATTLEFIELD ======================
         if (player.battlefield.size() <= 0) {
@@ -577,7 +581,7 @@ int main()
           }
           
           // Get the card by the index (subtract 1) from the competitor's battlefield
-          Card card_instance = player.battlefield[std::stoi(card_choice_index) - 1];
+          Card &card_instance = player.battlefield[std::stoi(card_choice_index) - 1];
           
           // Handling which function to call depending if the 
           // user wants to inspect or put down the card
@@ -594,26 +598,19 @@ int main()
           if (action_inspect == "1") { // ====================== ATTACK/GUARD ======================
 
             if (card_instance.tapped) {
+              // Untaps a card (Guard Move)
               announcer.say(format("\033[35mGuard move\033[0m | Untapping \033[1;33m{}\033[0m...", card_instance.card_name));
               run_load_animation(ANIMATION_INTERVAL);
-              // Removes the attacking creature from the clash queue handled on the bot's next turn
-              for (int i = 0; i < manager.clash_queue.size(); i++) {
-                Card &c = manager.clash_queue[i];
-                if (c.instance_id == card_instance.instance_id) {
-                  manager.clash_queue.erase(manager.clash_queue.begin() + (i));
-                  break;
-                }
-              }
               card_instance.tapped = 0;
 
             } else {
-              announcer.say(format("\033[31mAttack move\033[0m | Tapping \033[1;33m{}\033[0m...", card_instance.card_name));
+              // Taps a card (Attack move)
+              announcer.say(format("\033[31mAttack move\033[0m | Tapping \033[1;33m{}\033[0m...   ", card_instance.card_name),1);
               run_load_animation(ANIMATION_INTERVAL);
-              manager.clash_queue.push_back(card_instance);
               card_instance.tapped = 1;
             }
 
-            announcer.back("Clash queue updated, going back to the main panel   ");
+            announcer.back();
 
           } else if (action_inspect == "2") { // ====================== SACRIFICE ======================
             // About 20% of the sacrificed card's attack is subtracted from the soulstealer
@@ -660,6 +657,60 @@ int main()
         announcer.say("\n\033[46mYour actions:\033[0m");
         std::string bf_action_2 = announcer.question("1. Go back...");
         announcer.back();
+      } else if (bf_action == "3") { // ====================== TAP ALL CARDS ======================
+        if (player.battlefield.empty()) {
+          announcer.back("\n\033[33mYou don't have cards on the battlefield to tap.\033[0m   ");
+          cout << endl;
+          continue;
+        }
+
+        announcer.say("\n\033[31mAttack move\033[0m | \033[1;33mTapping all cards...\033[0m   ",1);
+        run_load_animation(ANIMATION_INTERVAL);
+        player.tap_all_cards();
+        
+      } else if (bf_action == "4") { // ====================== UNTAP ALL CARDS ======================
+        if (player.battlefield.empty()) {
+          announcer.back("\n\033[33mYou don't have cards on the battlefield to untap.\033[0m   ");
+          cout << endl;
+          continue;
+        }
+        announcer.say("\n\033[35mGuard move\033[0m | \033[1;31mUntapping all cards...\033[0m   ",1);
+        run_load_animation(ANIMATION_INTERVAL);
+        player.untap_all_cards();
+
+      } else if (bf_action == "5") { // ====================== SACRIFICE ALL CARDS ======================
+        if (player.battlefield.empty()) {
+          announcer.back("\n\033[33mYou don't have cards on the battlefield to sacrifice.\033[0m   ");
+          cout << endl;
+          continue;
+        }
+
+        // Check the amount of health the competitor loses by choosing to sacrifice all their creatures
+        int dmg_acc = 0;
+        for (Card &c : player.battlefield) {
+          dmg_acc += c.attack * 0.2;
+        }
+
+        // Skip the sacrifice if it kills the competitor
+        if (player.health - dmg_acc <= 0) {
+          announcer.back("Unable to process action. Sacrificing all your creatures \033[1;31mkills you\033[0m.");
+          continue;
+        }
+
+        // Double check if the competitor wants to proceed
+        string proceed = announcer.question(format("\nYou will lose \033[1;31m{}\033[0m health points from sacrificing all your creatures, are you sure you want to do this?", dmg_acc));
+        if (proceed == "1" || proceed == "yes" || proceed == "y") {
+          announcer.say("\n\033[1;33mSacrificing all cards...\033[0m   ",1);
+          run_load_animation(ANIMATION_INTERVAL);
+
+          int mana_gained = player.sacrifice_all_cards();
+          announcer.say(format("\n\nYour creatures fought back dealing \033[1;31m{0}\033[0m of damage onto your health, but you \033[1;32msurvived\033[0m! You have earned \033[1;36m{1}\033[0m of mana.", dmg_acc, mana_gained));
+
+          announcer.back();
+
+        } else {
+          announcer.back();
+        }
       }
 
     /*
@@ -676,12 +727,17 @@ int main()
       announcer.say(format("\n\033[1;44m{}'s turn, get ready.\033[0m", bot.name));
 
       // Run bot thinking animation
-      announcer.say(format("\n\033[1;31m{}\033[0m is thinking... ", bot.name), 1);
+      announcer.say(format("\n\033[1;31m{}\033[0m is thinking...   ", bot.name), 1);
       run_load_animation(ANIMATION_INTERVAL + 30);
 
-      if (!bot.card_sickness) {
-        bot.bot_plays();
-      }
+      vector<Card*> defenders_arr;
+      for (Card &c : bot.battlefield)
+        defenders_arr.push_back(&c);
+
+      bot.bot_defense_phase(defenders_arr, player);
+      if (!bot.card_sickness) 
+        bot.bot_summoning_phase();
+      
 
       // Will reset game stats for the player's new turn
       begin_new_turn(player, manager, announcer);
@@ -693,16 +749,17 @@ int main()
     */
     } else if (command == "4") {
 
-      if (manager.clash_queue.size() <= 0) {
+      if (player.get_tapped_cards().empty()) {
         announcer.back("\033[1;33mNo creatures are tapped at the moment. Going back to the main panel...\033[0m   ");
         continue;
       } else {
-        for (int i = 0; i < manager.clash_queue.size(); i++) {
-          Card &c = manager.clash_queue[i];
-          announcer.say(format("{0}. {1}", i+1, c.card_name));
-        }
+        announcer.say("\n\033[1;33m====================");
+        announcer.say("= \033[1;32mTAPPED CREATURES\033[1;33m =");
+        announcer.say("====================\n");
+        for (Card *c : player.get_tapped_cards()) 
+          announcer.say(format("\033[1;32mName:\033[0m {}", c->card_name));
 
-        announcer.question("1. Go back...");
+        announcer.question("\n1. Go back...");
         announcer.back();
       }
 
@@ -779,12 +836,3 @@ int main()
   };  
   
 }
-
-
-/*
-  - Fixed an issue where the bot would wrongly spend mana twice for the price of summoning one creature, by removing `handle_mana()` from `get_hands_card_by_type()`, since `put_card_down()` is already being called in `bot_plays()` to deduct the mana from a creature summoning.
-  - Summoning castable cards now deducts mana from the competitor's mana pool
-  - Card from the player's battlefield now can attack the enemy soulstealer by being tapped
-  - Updated competitor's health points to start at 200 instead of 50
-  - take_damage() now switches the signal of negative values of `amount` to positive, so it can avoid calculation bugs such as turning debuffs into buffs accidentaly
-*/
