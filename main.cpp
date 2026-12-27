@@ -25,7 +25,7 @@ int put_creature_down(Card &card_instance, Competitor &cmp, Announcer &anc) {
 
   int final_choice = anc.issue_card_down(card_instance, cmp);
   if (final_choice) {
-    int success = cmp.put_card_down(card_instance, "hands");
+    int success = cmp.put_creature_down(card_instance, "hands");
     
     if (success) {
       cmp.card_sickness++;
@@ -153,15 +153,19 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
       }
 
       Card &c = cmp_2.battlefield[bf_index]; int died = 0;
+
+      // Printing the debuff calculation
       anc.say(format("\nDebuffing health points: \033[1;33m{0} - {1}\033[0m = \033[1;31m{2}\033[0m   ", 
         c.hp, -card_instance.hp, c.hp - (-card_instance.hp)));
+      run_load_animation(ANIMATION_INTERVAL);
       anc.say(format("Debuffing attack points: \033[1;33m{0} - {1}\033[0m = \033[1;31m{2}\033[0m   ",
         c.attack, -card_instance.attack, c.attack - (-card_instance.attack)), 1);
+      run_load_animation(ANIMATION_INTERVAL);
+
       if (card_instance.hp) died = c.take_damage(card_instance.hp); // Debuff health
       if (card_instance.attack) c.attack -= (-card_instance.attack); // Debuff attack
       cmp.card_sickness++; // Updating sickness 
       cmp.mana -= card_instance.mana_cost; // Spend mana
-      run_load_animation(ANIMATION_INTERVAL, 15);
       
       // If card died from the debuff
       if (died) {
@@ -720,7 +724,6 @@ int main()
     */
 
     } else if (command == "3") {
-      manager.turn += 1;
       // Will reset game stats for the bot's new turn
       begin_new_turn(bot, manager, announcer);
 
@@ -730,14 +733,17 @@ int main()
       announcer.say(format("\n\033[1;31m{}\033[0m is thinking...   ", bot.name), 1);
       run_load_animation(ANIMATION_INTERVAL + 30);
 
+      // Card pointers array
       vector<Card*> defenders_arr;
       for (Card &c : bot.battlefield)
         defenders_arr.push_back(&c);
 
       bot.bot_defense_phase(defenders_arr, player);
-      if (!bot.card_sickness) 
-        bot.bot_summoning_phase();
-      
+      if (!bot.card_sickness) {
+        // Copy of the competitor's hand vector used to search for creatures to summon
+        std::vector<Card> hands_copy = bot.hands;
+        bot.bot_summoning_phase(hands_copy, player);
+      }
 
       // Will reset game stats for the player's new turn
       begin_new_turn(player, manager, announcer);

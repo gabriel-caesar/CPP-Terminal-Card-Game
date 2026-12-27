@@ -1,4 +1,3 @@
-#include "../include/rapidjson/document.h"
 #include "../include/rapidjson/filereadstream.h"
 #include "../utils.h"
 #include "Deck.h"
@@ -27,11 +26,19 @@ void Deck::create_deck() {
   // Closing the read file
   fclose(fp);
 
-  struct {
-    std::vector<char> types = {'c', 's', 'd', 'b'}; // Card types
-    std::vector<int> type_index = {9,1,2,4}; // How many of each card exists under the given type
-    std::vector<int> iterations = {30,10,5,5}; // Cards to draw for each type
-  } card_metadata;
+  // Used to draw the competitor's card accordingly
+  struct CardMetadata {
+    std::vector<char> types; // Card Types
+    std::vector<int> type_index; // How many of each card exists under the given type
+    std::vector<int> iterations; // Cards to draw for each type
+  };
+
+  CardMetadata card_metadata;
+  card_metadata.types = {'c', 'b', 's', 'd'};
+  card_metadata.type_index = {13,4,3,5};
+  card_metadata.iterations = {30,10,5,5};
+
+  
 
   // Iterates through each column of the card_metadata
   for (int j = 0; j < card_metadata.types.size(); j++) {
@@ -58,6 +65,8 @@ void Deck::create_deck() {
   
 }
 
+/// @brief Get total amount of cards in the deck.
+/// @return Returns the total amount of cards in the deck.
 int Deck::get_total_cards() {
   return cards.size();
 }

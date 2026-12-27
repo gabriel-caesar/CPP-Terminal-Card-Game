@@ -2,6 +2,8 @@
 
 #include <vector>
 #include "Card.h"
+#include "../include/rapidjson/rapidjson.h"
+#include "../include/rapidjson/document.h"
 
 class Deck {
   public:
@@ -11,4 +13,5 @@ class Deck {
     void create_deck();
     std::vector<Card> draw_card(int n);
     Card get_card_by_name(std::string c_name);
+
 };

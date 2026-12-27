@@ -1,4 +1,5 @@
 #include "Competitor.h"
+#include <cmath>
 #include <format>
 
 Competitor::Competitor(std::string player_name) {
@@ -34,7 +35,8 @@ Card Competitor::search_hands_card(int id) {
 Card Competitor::get_hands_card_by_type(std::string card_type, std::vector<Card> hands_copy) {
   Card card_to_summon("null", 0, 0, 0, "null", 0);
 
-  if (card_type == "Creature") {
+  // ======================== SEARCH FOR THE STRONGEST CREATURE/SPELL ========================
+  if (card_type == "Creature" || card_type == "Spell") {
 
     for (const Card& c : hands_copy) {
       // Check if any card of the desired type exists within hands
@@ -42,63 +44,46 @@ Card Competitor::get_hands_card_by_type(std::string card_type, std::vector<Card>
         card_to_summon = c; // Reassign null card to the first creature found
       
       // Compare if the current card is the strongest, otherwise reassign it
-      if (c.attack > card_to_summon.attack && c.card_type == card_type) {
+      else if (c.attack > card_to_summon.attack && c.card_type == card_type) 
         card_to_summon = c;
-      }
-
+      
     }
-
-  } else if (card_type == "Spell") {
+  } else if (card_type == "Buff") {
     for (const Card& c : hands_copy) {
+
+      // Since buffs can take health away from the caster, check if it wont kill the bot
+      if (c.hp < 0 && health - c.hp <= 0)
+        continue; // Skip the card
+      
       // Check if any card of the desired type exists within hands
       if (c.card_type == card_type && c.card_name == "null")
-        card_to_summon = c;
+        card_to_summon = c; // Reassign null card to the first creature found
+      
+      else if (health <= BUFF_SELF_TOLERANCE) {
+        // Try finding the healthiest buff if health is in the following threshold
+        if (c.hp > card_to_summon.hp && c.card_type == card_type)
+             card_to_summon = c;
 
-      // If no card of the desired type was found, 
-      // the function skips any useless checks.
-      if (card_to_summon.card_name != "null") {
-        if (stance == "Defensive") { // Look for healing spells
-          for (const Card& c : hands_copy) {
-            if (c.hp > 0 && c.hp > card_to_summon.hp && c.card_type == card_type)
-              card_to_summon = c;
-          }
-          
-        } else if (stance == "Aggresive") { // Look for damage spells
-          for (const Card& c : hands_copy) {
-            if (c.attack > 0 && c.attack > card_to_summon.attack && c.card_type == card_type)
-              card_to_summon = c;
-          }
-  
-        }
+      } else {
+        // Try finding the strongest attack buff
+        if (c.attack > card_to_summon.attack && c.card_type == card_type) 
+          card_to_summon = c;
       }
+      
       
     }
 
-    
-  } else if (card_type == "Buff") {
+  } else if (card_type == "Debuff") { // Debuff
+    for (const Card& c : hands_copy) {
+      // Check if any card of the desired type exists within hands
+      if (c.card_type == card_type && c.card_name == "null")
+        card_to_summon = c; // Reassign null card to the first creature found
 
-  } else { // Debuff
-    
-  }
+      // Try finding the debuff that most impact the target's health
+      else if (c.hp < card_to_summon.hp)      
+        card_to_summon = c;
 
-
-  // Finally, check if there is enough mana to summon the card
-  if (card_to_summon.card_name != "null") {
-    int result = mana - card_to_summon.mana_cost;
-    
-    if (result <= 0) {
-
-      // Filtering the card that can't be put down due to insufficient mana
-      std::vector<Card> updated_hands;
-      for (const Card& c : hands_copy) {
-        if (c.instance_id != card_to_summon.instance_id)
-          updated_hands.push_back(c);
-      }
-
-      // Recursively function call with the new version of the hands vector
-      return get_hands_card_by_type(card_type, updated_hands);
     }
-
   }
 
   return card_to_summon;
@@ -107,16 +92,18 @@ Card Competitor::get_hands_card_by_type(std::string card_type, std::vector<Card>
 /// @brief Runs a check for whether a card is summonable or not. If it is, puts the desired card down.
 /// @param card_obj The card to be put down.
 /// @param arr_name Name of the vector to put the card down from.
-/// @return Returns a signal telling the program if the action was successful or not. 
-/// @return If not, the player didn't have enough mana (this check doesn't matter for the bot).
-int Competitor::put_card_down(Card card_obj, std::string arr_name) {
+/// @param dont_check_mana Flag to avoid checking and using mana to summon `card_obj`.
+/// @return Returns 0 for insufficient mana or 1 for enough mana.
+int Competitor::put_creature_down(Card card_obj, std::string arr_name, int dont_check_mana) {
 
   // Find the card index
   int card_index = find_card_index(card_obj, arr_name);
 
-  int result = handle_mana(card_obj.mana_cost);
-  if (result != mana)
-    return 0;
+  if (!dont_check_mana) {
+    int result = handle_mana(card_obj.mana_cost);
+    if (result != mana)
+      return 0;
+  }
 
   // Takes the card_obj from the player.hands
   // and moves it to player.battlefield
@@ -127,7 +114,7 @@ int Competitor::put_card_down(Card card_obj, std::string arr_name) {
 
 }
 
-/// @brief Discards the desired creature from the battlefield.
+/// @brief Uses the `card_obj` instance ID to find the same card in the competitor's `battlefield` and discards it.
 /// @param card_obj Card object instance.
 void Competitor::discard_creature(Card &card_obj) {
   int card_index = find_card_index(card_obj, "battlefield");
@@ -191,47 +178,201 @@ int Competitor::handle_mana(int card_mana_cost) {
 
 }
 
-void Competitor::bot_summoning_phase() {
-  
-  switch (card_sickness) {
-    case 0: {
-      Card card_to_summon = get_hands_card_by_type("Creature", hands);
-      if (card_to_summon.card_name == "null") {
-        card_sickness++;
-        return bot_summoning_phase();
-      } else {
-        
-        std::cout 
-          << std::format("\n\n\033[1;31m{0} summons \033[1;33m{1}\033[0m", name, card_to_summon.card_name) 
-          << std::endl;
+void Competitor::bot_summoning_phase(std::vector<Card> hands_copy, Competitor &player) {
 
-        put_card_down(card_to_summon, "hands");
+  // Dynamically providing what card type needs to be summoned
+  std::string summon_type = (card_sickness == 0 ? "Creature" : 
+                            card_sickness == 1 ? "Spell" : 
+                            card_sickness == 2 ? "Buff" : "Debuff");
 
-        std::cout 
-          << std::format(
-            "\033[1;31m{0}\033[0m says: {1}   ", name,
-            summon_card_lines[randint(0, summon_card_lines.size() - 1)]
-          ) 
-          << std::endl;
-        run_load_animation(ANIMATION_INTERVAL + 30);
-        // Recursively call the function again
-      }
+  Card card_to_summon = get_hands_card_by_type(summon_type, hands_copy);
 
-      break;
+  // If no card type `summon_type` was found
+  if (card_to_summon.card_name == "null") {
+    if (card_sickness < 3) {
+      card_sickness++;
+      return bot_summoning_phase(hands_copy, player); // Recursively call the function again
+    } else {
+      card_sickness = 0;
+      return;
     }
 
-    case 1:
-      // spell
-      break;
-    case 2:
-      // buff
-      break;
-    case 3:
-      // debuff
-      break;
-    default:
-      break;
+  } else {
+
+    // If not enough mana to summon `card_to_summon`, erase it from `hands_copy`
+    // If the mana check passes, `handle_mana` already deducts the mana cost from the bot's mana pool
+    int enough_mana = handle_mana(card_to_summon.mana_cost);
+    if (enough_mana != mana) {
+      
+      for (int i = 0; i < hands_copy.size(); i++) {
+        Card &c = hands_copy[i];
+        if (c.instance_id == card_to_summon.instance_id)
+          hands_copy.erase(hands_copy.begin() + i);
+      }
+
+      // Recursively call the function again to search for another creature with the updated `hands_copy`
+      return bot_summoning_phase(hands_copy, player);
+
+    }
+
   }
+
+  switch (card_sickness) {
+    
+    case 0: {
+      /*
+        =========================================================================
+        =                            SUMMON CREATURE                            =
+        =========================================================================
+      */
+
+      // Put creature down, but don't handle mana since this was done above in the beginning of the summoning phase
+      put_creature_down(card_to_summon, "hands", 1);
+
+      std::cout 
+        << std::format("\n\n\033[1;31m{0} summons \033[1;33m{1}\033[0m for \033[1;36m{2}\033[0m mana... ", name, card_to_summon.card_name, card_to_summon.mana_cost) 
+        << std::endl;
+
+
+      // Bot speaks something
+      std::cout 
+        << std::format(
+          "\033[1;31m{0}\033[0m says: {1}   ", name,
+          summon_card_lines[randint(0, summon_card_lines.size() - 1)]
+        ) 
+        << std::endl;
+      run_load_animation(ANIMATION_INTERVAL + 30);
+      std::cout << std::endl;
+      
+      break;
+  
+
+
+    } case 1: {
+      /*
+        =========================================================================
+        =                             SUMMON SPELL                              =
+        =========================================================================
+      */
+
+      std::cout << std::format("\n\033[1;31m{0}\033[0m casts \033[1;33m{1}\033[0m for \033[1;36m{2}\033[0m mana...\n", name, card_to_summon.card_name, card_to_summon.mana_cost) << std::endl;
+      
+      if (player.battlefield.size() >= TOLERANCE_AGAINST_PLAYER_CREATURES) {
+        // Start targeting creatures on the battlefield if player has too many
+        Card target = find_spell_target(player);
+
+        // Damage feedback
+        std::cout << std::format("Damage to \033[1;36m{0}\033[0m: \033[1;33m{1} - {2}\033[0m = \033[1;31m{3}\033[0m   ", 
+        player.name, target.hp, card_to_summon.attack, target.hp - card_to_summon.attack);
+        run_load_animation(ANIMATION_INTERVAL+ 30);
+        std::cout << std::endl;
+
+        // Target takes damage, check if died
+        int target_died = player.take_damage(card_to_summon.attack);
+        if (target_died) {
+          std::cout << std::format("\n\n{} \033[33mdied...\033[0m", target.card_name) << std::endl;
+          player.discard_creature(target);
+        }
+
+      } else {
+        // Always target the player's life in this clause
+
+        // Damage feedback
+        std::cout << std::format("Damage to \033[1;36m{0}\033[0m: \033[1;33m{1} - {2}\033[0m = \033[1;31m{3}\033[0m   ", 
+        player.name, player.health, card_to_summon.attack, player.health - card_to_summon.attack);
+        run_load_animation(ANIMATION_INTERVAL+ 30);
+        std::cout << std::endl;
+
+        // Player takes damage, check if died
+        int player_died = player.take_damage(card_to_summon.attack);
+        if (player_died) 
+          std::cout << std::format("\nYou die, \033[1;31m{}\033[0m wins!", name) << std::endl;
+      }
+      
+      break;
+    } case 2: {
+      /*
+        =========================================================================
+        =                              SUMMON BUFF                              =
+        =========================================================================
+      */
+
+      std::cout << std::format("\nNo buff to cast\n") << std::endl;
+
+      Card target = find_buff_target();
+      
+      break;
+    } case 3: {
+      /*
+        =========================================================================
+        =                            SUMMON DEBUFF                              =
+        =========================================================================
+      */
+
+      std::cout << std::format("\n\033[1;31m{0}\033[0m casts \033[1;33m{1}\033[0m for \033[1;36m{2}\033[0m mana...\n", name, card_to_summon.card_name, card_to_summon.mana_cost) << std::endl;
+
+      Card target = find_debuff_target(player);
+      int died = 0;
+
+      // If no card was found, target the player competitor
+      if (target.card_name == "null") {
+        target.card_name = player.name;
+        target.hp = player.health;
+      };
+
+      // Printing the health debuff calculation
+      std::cout
+      << std::format("\nDebuffing \033[1;36m{0}\033[0m's health: \033[1;33m{1} - {2}\033[0m = \033[1;31m{3}\033[0m   ", 
+      player.name, target.hp, -card_to_summon.hp, target.hp - (-card_to_summon.hp));
+      run_load_animation(ANIMATION_INTERVAL);
+      std::cout << std::endl;
+        
+      // Debuff target is a card
+      if (target.card_name != player.name) {
+        // Printing the attack debuff calculation
+        std::cout
+        << std::format("Debuffing \033[1;36m{0}\033[0m's attack: \033[1;33m{1} - {2}\033[0m = \033[1;31m{3}\033[0m   ",
+        player.name, target.attack, -card_to_summon.attack, target.attack - (-card_to_summon.attack));
+        run_load_animation(ANIMATION_INTERVAL);
+        if (card_to_summon.hp) died = target.take_damage(card_to_summon.hp); // Debuff health
+        if (card_to_summon.attack) target.attack -= (-card_to_summon.attack); // Debuff attack
+      } else {
+        // Debuf target is the player
+        player.take_damage(card_to_summon.hp);
+      }
+
+
+      // If card died from the debuff
+      if (died) {
+        std::cout << std::format("\n\n{} \033[33mdied...\033[0m", target.card_name) << std::endl;
+        player.discard_creature(target);
+      };
+
+      break;
+    } 
+    
+    default: {
+      break;
+    }
+  }
+  
+  // `put_creature_down()` already perform the card remove action
+  if (summon_type != "Creature") {
+    int card_index = find_card_index(card_to_summon, "hands"); // Erase summoned card from the bot's hands
+    hands.erase(hands.begin() + card_index);
+  }
+
+  if (card_sickness < 3) {
+    // Updates the card_sickness so other card types can be summoned in the next recursion call
+    card_sickness++;
+    return bot_summoning_phase(hands_copy, player);
+  } else {
+    // Reset the card_sickness when all recursions finished
+    card_sickness = 0;
+    return;
+  }
+    
+
 }
 
 /// @brief Controls the damage taken to the competitor's health.
@@ -344,6 +485,52 @@ void Competitor::bot_defense_phase(std::vector<Card*> defenders_arr, Competitor 
   return bot_defense_phase(defenders_arr, player); // Recursion call
 
   
+}
+
+/// @brief Finds the lowest hp card and mark is a target.
+/// @param player Player object instance.
+/// @return Returns the lowest hp card in the `player` battlefield.
+Card Competitor::find_spell_target(Competitor player) {
+  Card target = Card("null",0,0,0,"null",0);
+  for (Card &c : player.battlefield)  {
+    if (c.card_type == "Spell") {
+      if (target.card_name == "null")
+        target = c;
+      else if (c.hp < target.hp)
+        target = c;
+      }
+    }
+    
+    return target;
+  } 
+
+/// @brief Through two priorities, this function finds the most suitable target to cast a debuff on. 1st priority: If the card's attack is greater than its hp, then prioritize debuffs with more attack deduction. 2nd priority: Is the opposite of the first priority, focusing on debuffs that deduct more health points than attack.
+/// @param player Player object instance.
+/// @return Returns the target card.
+Card Competitor::find_debuff_target(Competitor player) {
+  Card target = Card("null",0,0,0,"null",0);
+  for (Card &c : player.battlefield) {
+    
+    if (c.card_type == "Debuff") {
+      if (target.card_name == "null")
+          target = c;
+
+      else if (std::abs(c.attack) > std::abs(c.hp))
+        if (std::abs(c.attack) > std::abs(target.attack))
+          target = c;
+
+      else
+        if (std::abs(c.hp) > std::abs(target.hp) && std::abs(target.hp) < std::abs(target.attack))
+          target = c;
+    }
+  }
+
+  return target;
+}
+
+Card Competitor::find_buff_target() {
+  Card target = Card("null",0,0,0,"null",0);
+  return target;
 }
 
 /// @brief After `begin_turn()` has been called from the main program, this function untaps all cards from the competitor's battlefield that were previously tapped last turn.

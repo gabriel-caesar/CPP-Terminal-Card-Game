@@ -13,6 +13,12 @@ extern int ANIMATION_INTERVAL;
 extern int N_START_CARDS;
 extern std::vector<int> GRID_DIMENSIONS;
 
+// How many creatures on the battlefield before targeting enemy cards instead of opponent's life
+extern int TOLERANCE_AGAINST_PLAYER_CREATURES;
+
+// How much life to have before finding the most healthy buff card to heal bot's life
+extern int BUFF_SELF_TOLERANCE;
+
 std::string lower(std::string word);
 std::string neatify_word(std::string word_str, int multiple_word_var = 0);
 std::string get_card_initials(std::string full_card_name);

@@ -17,6 +17,8 @@ int DECK_CARDS_TOTAL = 50;
 int CARD_ID_LENGTH = 6;
 int ANIMATION_INTERVAL = 50;
 vector<int> GRID_DIMENSIONS = {10,50};
+int TOLERANCE_AGAINST_PLAYER_CREATURES = 3;
+int BUFF_SELF_TOLERANCE = 50;
 
 string lower(string word) {
 

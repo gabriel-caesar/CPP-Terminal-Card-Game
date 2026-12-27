@@ -1,7 +1,7 @@
 {
   "c1": {
     "name": "Centaur Axegripper",
-    "mana_cost": 9,
+    "mana_cost": 19,
     "attack": 22,
     "hp": 100,
     "type": "Creature"
@@ -29,22 +29,22 @@
   },
   "c5": {
     "name": "Crusader Soldier",
-    "mana_cost": 7,
+    "mana_cost": 27,
     "attack": 19,
     "hp": 120,
     "type": "Creature"
   },
   "c6": {
     "name": "Crusader Spearthrower",
-    "mana_cost": 15,
-    "attack": 53,
+    "mana_cost": 25,
+    "attack": 63,
     "hp": 70,
     "type": "Creature"
   },
   "c7": {
     "name": "Crusader Paladin",
-    "mana_cost": 32,
-    "attack": 101,
+    "mana_cost": 62,
+    "attack": 71,
     "hp": 43,
     "type": "Creature"
   },
@@ -60,6 +60,34 @@
     "mana_cost": 330,
     "attack": 253,
     "hp": 112,
+    "type": "Creature"
+  },
+  "c10": {
+    "name": "Crog, The Goliath",
+    "mana_cost": 93,
+    "attack": 110,
+    "hp": 155,
+    "type": "Creature"
+  },
+  "c11": {
+    "name": "Healthy Goat",
+    "mana_cost": 15,
+    "attack": 0,
+    "hp": 115,
+    "type": "Creature"
+  },
+  "c12": {
+    "name": "War Slave",
+    "mana_cost": 5,
+    "attack": 2,
+    "hp": 85,
+    "type": "Creature"
+  },
+  "c13": {
+    "name": "Alak, Ironhoof",
+    "mana_cost": 90,
+    "attack": 112,
+    "hp": 145,
     "type": "Creature"
   },
   "b1": {
@@ -92,8 +120,22 @@
   },
   "s1": {
     "name": "Firebolt",
-    "mana_cost": 8,
+    "mana_cost": 28,
     "attack": 30,
+    "hp": 0,
+    "type": "Spell"
+  },
+  "s2": {
+    "name": "Arcane Judgement",
+    "mana_cost": 47,
+    "attack": 71,
+    "hp": 0,
+    "type": "Spell"
+  },
+  "s3": {
+    "name": "Death Whisper",
+    "mana_cost": 93,
+    "attack": 134,
     "hp": 0,
     "type": "Spell"
   },
@@ -116,6 +158,20 @@
     "mana_cost": 26,
     "attack": -29,
     "hp": -33,
+    "type": "Debuff"
+  },
+  "d4": {
+    "name": "Mind Twist",
+    "mana_cost": 56,
+    "attack": -69,
+    "hp": -13,
+    "type": "Debuff"
+  },
+  "d5": {
+    "name": "Tasty Ale",
+    "mana_cost": 35,
+    "attack": -49,
+    "hp": -7,
     "type": "Debuff"
   }
 }
