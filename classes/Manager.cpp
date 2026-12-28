@@ -1,6 +1,6 @@
 #include "Manager.h"
-#include "../utils.h"
 #include <iostream>
+#include <iomanip>
 #include <format>
 
 using namespace std;
@@ -128,4 +128,30 @@ int Manager::FindCardIndex(Card card_obj) {
       card_index = i;
   }
   return card_index;
+}
+
+void Manager::DrawStatusBar(Competitor &cmp1, Competitor &cmp2) {
+  cout << "\n\033[1;33m==================================================================================================================================\033[0m" << endl;
+  cout 
+      // Player stats display 
+        << "\033[1;33m=\033[0m" << setw(20) << right << "\033[1;32mHP: \033[0m" << cmp1.health << " " 
+        << "\033[1;32mHands: \033[0m" << cmp1.hands.size() << " "
+        << "\033[1;32mMana: \033[0m" << cmp1.mana << " "
+        << "\033[1;32mDeck: \033[0m" << cmp1.deck.get_total_cards() << " "
+        << "\033[1;32mBattlefield: \033[0m" << cmp1.battlefield.size()
+
+        // Turn display
+        << "     \033[1;33m||\033[0m" 
+        << format("\033[1;34m{}\033[0m", turn) 
+        << "\033[1;33m||\033[0m     " 
+
+        // Bot stats display
+      << "\033[1;31mHP: \033[0m" << cmp2.health << " " 
+        << "\033[1;31mHands: \033[0m" << cmp2.hands.size() << " "
+        << "\033[1;31mMana: \033[0m" << cmp2.mana << " "
+        << "\033[1;31mDeck: \033[0m" << cmp2.deck.get_total_cards() << " "
+        << "\033[1;31mBattlefield: \033[0m" << cmp2.battlefield.size()
+
+        << setw(20) << right << " \033[1;33m=\033[0m" << endl;
+  cout << "\033[1;33m==================================================================================================================================\033[0m\n" << endl;
 }

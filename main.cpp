@@ -90,7 +90,7 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
         cmp.health, card_instance.hp, cmp.health + card_instance.hp), 1);       
         cmp.heal(card_instance.hp); // Buff health
         cmp.card_sickness++; // Updating sickness 
-        cmp.mana -= card_instance.mana_cost; // Spend mana
+        cmp.handle_mana(card_instance.mana_cost); // Spend mana
         run_load_animation(ANIMATION_INTERVAL, 15);
         return 0; // Stop the function execution
       }
@@ -102,16 +102,16 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
         bf_index = stoi(c_index_n) - 2;
       }
 
-      // Buff feedback
+      // Buff print feedback
       Card &c = cmp.battlefield[bf_index];
       anc.say(format("\nBuffing health points: \033[1;31m{0} + {1}\033[0m = \033[1;32m{2}\033[0m   ", 
         c.hp, card_instance.hp, c.hp + card_instance.hp));
       anc.say(format("Buffing attack points: \033[1;31m{0} + {1}\033[0m = \033[1;32m{2}\033[0m   ",
         c.attack, card_instance.attack, c.attack + card_instance.attack), 1);
-      if (card_instance.hp) c.heal(card_instance.hp); // Buff health
-      if (card_instance.attack) c.attack += card_instance.attack; // Buff attack
+
+      cmp.buff_creature(card_instance, c); // Buff target card
       cmp.card_sickness++; // Updating sickness 
-      cmp.mana -= card_instance.mana_cost; // Spend mana
+      cmp.handle_mana(card_instance.mana_cost); // Spend mana
       run_load_animation(ANIMATION_INTERVAL, 15);
 
     // ================================================ CAST DEBUFF ================================================
@@ -139,7 +139,7 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
         
         if (card_instance.hp) cmp_2.take_damage(card_instance.hp); // Attack health
         cmp.card_sickness++; // Updating sickness 
-        cmp.mana -= card_instance.mana_cost; // Spend mana
+        cmp.handle_mana(card_instance.mana_cost); // Spend mana
         run_load_animation(ANIMATION_INTERVAL, 15);
         if (cmp_died) anc.say(format("\n{} \033[33mdied...\033[0m", cmp_2.name));
         return 0; // Stop the function execution
@@ -152,7 +152,8 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
         bf_index = stoi(c_index_n) - 2;
       }
 
-      Card &c = cmp_2.battlefield[bf_index]; int died = 0;
+      Card &c = cmp_2.battlefield[bf_index]; // Variable reference to the debuff target
+      int died = 0; // Used to check if creature died after been debuffed
 
       // Printing the debuff calculation
       anc.say(format("\nDebuffing health points: \033[1;33m{0} - {1}\033[0m = \033[1;31m{2}\033[0m   ", 
@@ -162,10 +163,9 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
         c.attack, -card_instance.attack, c.attack - (-card_instance.attack)), 1);
       run_load_animation(ANIMATION_INTERVAL);
 
-      if (card_instance.hp) died = c.take_damage(card_instance.hp); // Debuff health
-      if (card_instance.attack) c.attack -= (-card_instance.attack); // Debuff attack
+      died = cmp.debuff_creature(card_instance, c); // Applying the debuff to `c`
       cmp.card_sickness++; // Updating sickness 
-      cmp.mana -= card_instance.mana_cost; // Spend mana
+      cmp.handle_mana(card_instance.mana_cost); // Spend mana
       
       // If card died from the debuff
       if (died) {
@@ -196,7 +196,7 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
         cmp_2.health, card_instance.attack, cmp_2.health - card_instance.attack), 1);       
         int cmp_died = cmp_2.take_damage(card_instance.attack);
         cmp.card_sickness++; // Updating sickness 
-        cmp.mana -= card_instance.mana_cost; // Spend mana
+        cmp.handle_mana(card_instance.mana_cost); // Spend mana
         run_load_animation(ANIMATION_INTERVAL, 15);
         if (cmp_died) anc.say(format("\n\n{} \033[33mdied...\033[0m", cmp_2.name));
 
@@ -214,7 +214,7 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
         c.hp, card_instance.attack, c.hp - card_instance.attack), 1);
         if (card_instance.attack) died = c.take_damage(card_instance.attack); // Attack health
         cmp.card_sickness++; // Updating sickness
-        cmp.mana -= card_instance.mana_cost; // Spend mana
+        cmp.handle_mana(card_instance.mana_cost); // Spend mana
         run_load_animation(ANIMATION_INTERVAL, 15);
         
         // If card died from the spell
@@ -319,33 +319,11 @@ int main()
   while(true) {
     
     // Player and bot status bars
-    announcer.say("\n\033[1;33m==================================================================================================================================\033[0m");
-    cout 
-        // Player stats display 
-         << "\033[1;33m=\033[0m" << setw(20) << right << "\033[1;32mHP: \033[0m" << player.health << " " 
-         << "\033[1;32mHands: \033[0m" << player.hands.size() << " "
-         << "\033[1;32mMana: \033[0m" << player.mana << " "
-         << "\033[1;32mDeck: \033[0m" << player.deck.get_total_cards() << " "
-         << "\033[1;32mBattlefield: \033[0m" << player.battlefield.size()
-
-         // Turn display
-         << "     \033[1;33m||\033[0m" 
-         << format("\033[1;34m{}\033[0m", manager.turn) 
-         << "\033[1;33m||\033[0m     " 
-
-         // Bot stats display
-        << "\033[1;31mHP: \033[0m" << bot.health << " " 
-         << "\033[1;31mHands: \033[0m" << bot.hands.size() << " "
-         << "\033[1;31mMana: \033[0m" << bot.mana << " "
-         << "\033[1;31mDeck: \033[0m" << bot.deck.get_total_cards() << " "
-         << "\033[1;31mBattlefield: \033[0m" << bot.battlefield.size()
-
-         << setw(20) << right << " \033[1;33m=\033[0m" << endl;
-    announcer.say("\033[1;33m==================================================================================================================================\033[0m\n");
+    manager.DrawStatusBar(player, bot);
 
     // Bot provoke lines
     announcer.say(
-      format("\033[1;31m{0}\033[0m says: {1}\n", bot.name, provoke_lines[randint(0, provoke_lines.size() - 1)])
+      format("\033[1;31m{0}\033[0m says: {1}\n", bot.name, provoke_quotes[randint(0, provoke_quotes.size() - 1)])
     );
 
     // Announcer saying that it is the player's turn
@@ -362,39 +340,59 @@ int main()
 
       // Choosing who to defend with
       announcer.say(format("\033[1;31m{}\033[0m is attacking you, choose your defenses:\n", bot.name));
-      announcer.say(format("1. \033[1;33mDefend with\033[0m {} \033[1;44m(You)\033[0m", player.name));
+
+      // Display the attackers
+      announcer.say(format("\n\033[1;41mAttackers:\033[0m\n"));
+      for (Card *c : tapped_cards) {
+        announcer.say(format("\033[1;31mName:\033[0m {0} -- (\033[31mA:\033[0m {1} | \033[32mHP:\033[0m {2})", 
+          c->card_name, c->attack, c->hp));
+      }      
+
+      // Display all defender options
+      announcer.say(format("\n\033[1;42mDefense choice:\033[0m\n"));
+      announcer.say(format("1. \033[1;33mDefend with\033[0m {0} \033[1;44m(You)\033[0m -- (\033[32mHP:\033[0m {1})", player.name, player.health));
       for (int i = 0; i < player.battlefield.size(); i++) {
         Card &c = player.battlefield[i];
-        announcer.say(format("{0}. \033[1;33mDefend with\033[0m {1}",i+2, c.card_name));
+        announcer.say(format("{0}. \033[1;33mDefend with\033[0m {1} -- (\033[31mA:\033[0m {2} | \033[32mHP:\033[0m {3})",
+          i+2, c.card_name, c.attack, c.hp));
       }
 
       // Get the defender
       std::string defender_index = announcer.question("\nSelect the defender by its index number: ");
-      Card defender("null", 0,0,0,"null",0);
+      while (stoi(defender_index) < 1 || 
+      (!player.battlefield.empty() && stoi(defender_index) > player.battlefield.size() + 1) || 
+      (player.battlefield.empty() && stoi(defender_index) > 1)) {
+        defender_index = announcer.question("\nIndex out of bounds, try again: ");
+      }
+
+      Card placeholder = Card("null", 0,0,0,"null",0);
+      Card *defender = &placeholder;
 
       if (defender_index == "1") {
-        defender.card_name = player.name;
+        // Taking the damage on HP
+        defender->card_name = player.name;
       } else {
         // Reassigning the defender index to match the battlefield indexing numbers
         defender_index = to_string(stoi(defender_index) - 2);
         while (stoi(defender_index) < 0 && stoi(defender_index) >= player.battlefield.size()) {
-          defender_index = announcer.question("Index out of bounds, try again: ");
+          defender_index = announcer.question("\nIndex out of bounds, try again: ");
           defender_index = to_string(stoi(defender_index) - 2);
         }
   
-        defender = player.battlefield[stoi(defender_index)];
+        defender = &player.battlefield[stoi(defender_index)];
       }
 
 
+      cout << endl;
       for (int i = 0; i < tapped_cards.size(); i++) {
         Card *c = tapped_cards[i];
-        announcer.say(format("{0}. \033[1;33mDefend against\033[0m {1}",i+1, c->card_name));
+        announcer.say(format("{0}. Defend against \033[1;31m{1}\033[0m",i+1, c->card_name));
       }
 
       // Get the attacker
-      std::string attacker_index = announcer.question("Which creature you are defending? ");
+      std::string attacker_index = announcer.question("Which \033[1;31mcreature\033[0m you are defending against? ");
 
-      // Reassigning the attacker index to match the clash queue indexing numbers
+      // Reassigning the attacker index to match the `tapped_cards` indexing numbers
       attacker_index = to_string(stoi(attacker_index) - 1);
       while (stoi(attacker_index) <= 0 && stoi(attacker_index) >= tapped_cards.size()) {
         attacker_index = announcer.question("Index out of bounds, try again: ");
@@ -403,7 +401,7 @@ int main()
       Card *attacker = tapped_cards[stoi(attacker_index)];
 
       // Taking damage on health
-      if (defender.card_name == player.name) {
+      if (defender->card_name == player.name) {
         // Clash details
         announcer.say(format("\033[1;31m{0}\033[0m attacks: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m", 
         attacker->card_name, player.health, attacker->attack, player.health - attacker->attack));
@@ -415,36 +413,44 @@ int main()
           announcer.say("\033[1;31mYou died\033[0m");
           break;
         }
+        
       } else {
         // Take damage and figure out if any card dies
-        int d_died = defender.take_damage(attacker->attack);
-        int a_died = attacker->take_damage(defender.attack);
+        int d_died = defender->take_damage(attacker->attack);
+        int a_died = attacker->take_damage(defender->attack);
 
         // Battle details
-        announcer.say(format("\033[1;32mDefender:\033[0m {}", defender.card_name));
-        announcer.say(format("\033[1;31mAttacker:\033[0m {}", attacker->card_name));
-        announcer.say("\033[1;33mThe clash begins...\033[0m");
+        announcer.say(format("\n\033[1;32mDefender:\033[0m {} \033[1;44m(You)\033[0m", defender->card_name));
+        announcer.say(format("\033[1;31mAttacker:\033[0m {0} \033[1;41m({1})\033[0m", attacker->card_name, bot.name));
+        announcer.say("\n\033[1;33mThe clash begins...\033[0m   ", 1);
         run_load_animation(ANIMATION_INTERVAL + 30);
         
         // Damage calculations
-        announcer.say(format("\033[1;31m{0}\033[0m attacks: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m", 
-        attacker->card_name, defender.hp, attacker->attack, defender.hp - attacker->attack));
+        announcer.say(format("\n\033[1;31m{0}\033[0m attacks: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m", 
+        attacker->card_name, defender->hp, attacker->attack, defender->hp - attacker->attack),1);
         run_load_animation(ANIMATION_INTERVAL + 30);
+        cout << endl;
         announcer.say(format("\033[1;32m{0}\033[0m defends: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m", 
-        defender.card_name, attacker->hp, defender.attack, attacker->hp - defender.attack));
+        defender->card_name, attacker->hp, defender->attack, attacker->hp - defender->attack),1);
         run_load_animation(ANIMATION_INTERVAL + 30);
+        cout << endl;
 
         // If the defender dies
         if (d_died) {
-          announcer.say(format("\033[1;36m{} dies...\033[0m", defender.card_name));
-          player.discard_creature(defender);
+          announcer.say(format("\n\033[1;32m{} \033[1;31mdies...\033[0m \033[1;44m(You)\033[0m", defender->card_name));
+          player.discard_creature(*defender);
         }
         
         // If the attacker dies
         if (a_died) {
-          announcer.say(format("\033[1;31m{} dies...\033[0m", attacker->card_name));
+          announcer.say(format("\n\033[1;31m{0} dies...\033[0m \033[1;44m({1})\033[0m", attacker->card_name, bot.name));
           bot.discard_creature(*attacker);
         }
+
+        cout << endl;
+
+        // Update the defense phase by untapping the creature that just got tackled
+        attacker->tapped = 0;
 
       }
     }
@@ -618,7 +624,7 @@ int main()
 
           } else if (action_inspect == "2") { // ====================== SACRIFICE ======================
             // About 20% of the sacrificed card's attack is subtracted from the soulstealer
-            int fight_back_value = card_instance.attack * 0.2;
+            int fight_back_value = card_instance.attack * SACRIFICE_FACTOR;
 
             // If the player would die by trying to sacrifice this creature, skip the function execution
             if (player.health - fight_back_value <= 0) {
@@ -743,6 +749,7 @@ int main()
         // Copy of the competitor's hand vector used to search for creatures to summon
         std::vector<Card> hands_copy = bot.hands;
         bot.bot_summoning_phase(hands_copy, player);
+        bot.bot_creature_attack_phase();
       }
 
       // Will reset game stats for the player's new turn
@@ -842,3 +849,22 @@ int main()
   };  
   
 }
+
+
+/*
+**Bug to fix from last session**
+
+
+Arthas's turn, get ready.
+
+Arthas is thinking...  -
+
+Arthas summons Centaur Axegripper for 19 mana...
+Arthas says: This will kill you fast.  -
+
+
+Arthas casts Hydra Acid Flask for 19 mana...
+
+Debuffing Shadow's health: 0 - 20 = -20  -
+PS C:\Users\gabri\OneDrive\Desktop\clang\cpp\rpg_card_game>
+*/

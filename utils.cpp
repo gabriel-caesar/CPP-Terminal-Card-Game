@@ -19,6 +19,7 @@ int ANIMATION_INTERVAL = 50;
 vector<int> GRID_DIMENSIONS = {10,50};
 int TOLERANCE_AGAINST_PLAYER_CREATURES = 3;
 int BUFF_SELF_TOLERANCE = 50;
+float SACRIFICE_FACTOR = 0.5;
 
 string lower(string word) {
 

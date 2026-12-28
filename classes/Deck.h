@@ -2,7 +2,6 @@
 
 #include <vector>
 #include "Card.h"
-#include "../include/rapidjson/rapidjson.h"
 #include "../include/rapidjson/document.h"
 
 class Deck {
