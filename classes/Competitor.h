@@ -29,9 +29,9 @@ class Competitor {
     std::vector<Card*> get_tapped_cards();
 
     Card get_hands_card_by_type(std::string card_type, std::vector<Card> hands_copy);
-    Card* find_spell_target(Competitor &player);
-    Card* find_debuff_target(Competitor &player);
-    Card* find_buff_target(Card &card_obj);
+    Card* find_spell_target(Competitor &player, Card &placeholder);
+    Card* find_debuff_target(Competitor &player, Card &placeholder);
+    Card* find_buff_target(Card &card_obj, Card &placeholder);
     Card search_hands_card(int id);
 
     int find_card_index(Card card_obj, std::string arr_name);

@@ -133,7 +133,6 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
         anc.back();
         return 0;
       } else if (stoi(c_index_n) == 1) { // Cast on enemy soulstealer
-        int cmp_died;
         anc.say(format("Debuffing health points: \033[1;33m{0} - {1}\033[0m = \033[1;31m{2}\033[0m   ", 
         cmp_2.health, -card_instance.hp, cmp_2.health - (-card_instance.hp)), 1);       
         
@@ -141,7 +140,6 @@ int put_castable_down(Card &card_instance, Competitor &cmp, Competitor &cmp_2, A
         cmp.card_sickness++; // Updating sickness 
         cmp.handle_mana(card_instance.mana_cost); // Spend mana
         run_load_animation(ANIMATION_INTERVAL, 15);
-        if (cmp_died) anc.say(format("\n{} \033[33mdied...\033[0m", cmp_2.name));
         return 0; // Stop the function execution
       }
 
@@ -264,6 +262,7 @@ int main()
   Announcer announcer;
   Competitor player("");
   Competitor bot(random_bot_names[randint(0, random_bot_names.size() - 1)]);
+  bot.card_sickness = 0;
   Manager manager;
 
   // Program boot up question
@@ -317,23 +316,23 @@ int main()
 
   // Main game loop
   while(true) {
-    
-    // Player and bot status bars
-    manager.DrawStatusBar(player, bot);
 
-    // Bot provoke lines
-    announcer.say(
-      format("\033[1;31m{0}\033[0m says: {1}\n", bot.name, provoke_quotes[randint(0, provoke_quotes.size() - 1)])
-    );
-
-    // Announcer saying that it is the player's turn
-    announcer.say(format("\033[1;34m{}\033[0m's turn, ready yourself.\n", player.name));
+    // Will check if any of the competitor lost and end the game accordingly
+    int game_over = manager.CheckWinner(player, bot);
+    if (game_over) break;
 
     /*
       ==============================================================================================
       =                                     DEFENSE PHASE                                          =
       ==============================================================================================
     */
+    if (!bot.get_tapped_cards().empty()) {
+      cout << endl;
+      announcer.say("\033[1;33m===========================================");
+      announcer.say("=              \033[1;32mDEFENSE PHASE\033[1;33m              =");
+      announcer.say("===========================================\033[0m\n");
+    }
+
     while (!bot.get_tapped_cards().empty()) {
 
       vector<Card*> tapped_cards = bot.get_tapped_cards();
@@ -403,16 +402,18 @@ int main()
       // Taking damage on health
       if (defender->card_name == player.name) {
         // Clash details
-        announcer.say(format("\033[1;31m{0}\033[0m attacks: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m", 
-        attacker->card_name, player.health, attacker->attack, player.health - attacker->attack));
+        announcer.say(format("\033[1;31m{0}\033[0m attacks: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m   ", 
+        attacker->card_name, player.health, attacker->attack, player.health - attacker->attack),1);
         run_load_animation(ANIMATION_INTERVAL);
 
         // If the player died from the clash
         int died = player.take_damage(attacker->attack);
         if (died) {
-          announcer.say("\033[1;31mYou died\033[0m");
+          announcer.say("\n\033[1;31mYou died\033[0m\n");
           break;
         }
+
+        cout << endl;
         
       } else {
         // Take damage and figure out if any card dies
@@ -449,12 +450,34 @@ int main()
 
         cout << endl;
 
-        // Update the defense phase by untapping the creature that just got tackled
-        attacker->tapped = 0;
-
       }
+
+      // Update the defense phase by untapping the creature that just got tackled  
+      attacker->tapped = 0;
     }
 
+    // Will check if any of the competitor lost and end the game accordingly
+    game_over = manager.CheckWinner(player, bot);
+    if (game_over) break;
+
+    // Player and bot status bars
+    manager.DrawStatusBar(player, bot);
+
+    announcer.say("\n\033[1;41mBOT'S CARDS\033[0m");
+    for (Card &c : bot.hands)
+      announcer.say(format("\033[1;31mName:\033[0m {0} | \033[1;31mType:\033[0m {1}", c.card_name, c.card_type));
+
+    cout << endl;
+
+    // Bot provoke lines
+    announcer.say(
+      format("\033[1;31m{0}\033[0m says: {1}\n", bot.name, provoke_quotes[randint(0, provoke_quotes.size() - 1)])
+    );
+
+    // Announcer saying that it is the player's turn
+    announcer.say(format("\033[1;34m{}\033[0m's turn, ready yourself.\n", player.name));
+
+    // Main panel commands
     command = announcer.question("1. Check your hands...\n2. Check the battlefield...\n3. End turn...\n4. Check tapped creatures...\n5. Help...\n6. Surrender...\n");
 
 
@@ -513,6 +536,10 @@ int main()
                 card_instance.card_type, lower(card_instance.card_type))
               ), 1;
               run_load_animation(ANIMATION_INTERVAL + 30);
+
+              // Checks if player killed bot with any castable
+              game_over = manager.CheckWinner(player, bot);
+              if (game_over) break;
             }
 
           } else {
@@ -533,6 +560,10 @@ int main()
               card_instance.card_type, lower(card_instance.card_type)), 1
             );
             run_load_animation(ANIMATION_INTERVAL);
+
+            // Checks if player killed bot with any castable
+            game_over = manager.CheckWinner(player, bot);
+            if (game_over) break;
           }
           
         };
@@ -641,7 +672,7 @@ int main()
               format("Ugh... it fights back against you dealing \033[1;31m{} of damage\033[0m onto your health.   ", fight_back_value),1);
             run_load_animation(ANIMATION_INTERVAL);
             cout << endl;
-            announcer.say(format("You earn \033[1;36m{}\033[0m of mana...   ", card_instance.max_hp),1);
+            announcer.say(format("You earn \033[1;36m{}\033[0m of mana...   ", card_instance.max_hp * 2),1);
             run_load_animation(ANIMATION_INTERVAL + 30);
             cout << endl;
             
@@ -738,19 +769,29 @@ int main()
       // Run bot thinking animation
       announcer.say(format("\n\033[1;31m{}\033[0m is thinking...   ", bot.name), 1);
       run_load_animation(ANIMATION_INTERVAL + 30);
+      cout << endl;
 
       // Card pointers array
       vector<Card*> defenders_arr;
       for (Card &c : bot.battlefield)
         defenders_arr.push_back(&c);
 
+      // Bot plays
       bot.bot_defense_phase(defenders_arr, player);
-      if (!bot.card_sickness) {
-        // Copy of the competitor's hand vector used to search for creatures to summon
-        std::vector<Card> hands_copy = bot.hands;
-        bot.bot_summoning_phase(hands_copy, player);
-        bot.bot_creature_attack_phase();
-      }
+
+      // Check if bot died
+      game_over = manager.CheckWinner(player, bot);
+      if (game_over) break;
+
+      std::vector<Card> hands_copy = bot.hands; // Copy of the competitor's hand vector used to search for creatures to summon
+      bot.bot_summoning_phase(hands_copy, player);
+
+      // Check if bot died
+      game_over = manager.CheckWinner(player, bot);
+      if (game_over) break;
+
+      bot.bot_sacrificing_phase();
+      bot.bot_creature_attack_phase();
 
       // Will reset game stats for the player's new turn
       begin_new_turn(player, manager, announcer);
@@ -852,19 +893,15 @@ int main()
 
 
 /*
-**Bug to fix from last session**
-
-
-Arthas's turn, get ready.
-
-Arthas is thinking...  -
-
-Arthas summons Centaur Axegripper for 19 mana...
-Arthas says: This will kill you fast.  -
-
-
-Arthas casts Hydra Acid Flask for 19 mana...
-
-Debuffing Shadow's health: 0 - 20 = -20  -
-PS C:\Users\gabri\OneDrive\Desktop\clang\cpp\rpg_card_game>
+- Fixed the crash bug associated with the bot summoning debuffs 
+  by moving the placeholder null target to the function argument.
+- Added colors to display affordable cards to summon when checking
+  your hands in the main panel.
+- Implemented the bot's sacrifice phase to earn mana over sacrificed
+  creatures.
+- Sacrificing creatures now give twice the value of a card's max hp.
+- Fixed faulty debuff summon behavior caused on bot's summoning phase
+  by adding the required condition to check if the target card is not 
+  null
+- Added both win and lose screen.
 */

@@ -14,5 +14,5 @@ class Manager {
     void DrawStatusBar(Competitor &cmp1, Competitor &cmp2);
     void InspectCard(Card card_obj);
     int FindCardIndex(Card card_obj);
-
+    int CheckWinner(Competitor &cmp1, Competitor &cmp2);
 };
