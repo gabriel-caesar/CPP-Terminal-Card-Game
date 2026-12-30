@@ -9,6 +9,26 @@ int Announcer::greet() {
   say("\n\033[1;36m==========================================================");
   say("=                 \033[31mSOULSTEALER CARD GAME                  \033[1;36m=");
   say("==========================================================\033[0m");
+
+
+  std::cout << "\n\033[1;31m" << R"(
+    
+                     ______
+                  .-"      "-.
+                 /            \          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                |              |         ~ Join the battle for souls ~
+                |,  .-.  .-.  ,|         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                | )(__/  \__)( |
+                |/     /\     \|
+      (@_       (_     ^^     _)
+ _     ) \_______\__|IIIIII|__/__________________________
+(_)@8@8{}<________|-\IIIIII/-|___________________________>
+       )_/        \          /
+      (@           `--------` 
+  
+  )" << "\033[0m" << std::endl;
+
+
   response = question("\nGreetings, adventurer.\nAre you ready to play the \033[1;31mSoulstealer\033[0m through this terminal?\n(yes or no)\n", true);
 
   // Turning response to lower case

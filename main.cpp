@@ -262,6 +262,7 @@ int main()
   Announcer announcer;
   Competitor player("");
   Competitor bot(random_bot_names[randint(0, random_bot_names.size() - 1)]);
+  bot.health = 1;
   bot.card_sickness = 0;
   Manager manager;
 
@@ -462,12 +463,6 @@ int main()
 
     // Player and bot status bars
     manager.DrawStatusBar(player, bot);
-
-    announcer.say("\n\033[1;41mBOT'S CARDS\033[0m");
-    for (Card &c : bot.hands)
-      announcer.say(format("\033[1;31mName:\033[0m {0} | \033[1;31mType:\033[0m {1}", c.card_name, c.card_type));
-
-    cout << endl;
 
     // Bot provoke lines
     announcer.say(
@@ -890,18 +885,3 @@ int main()
   };  
   
 }
-
-
-/*
-- Fixed the crash bug associated with the bot summoning debuffs 
-  by moving the placeholder null target to the function argument.
-- Added colors to display affordable cards to summon when checking
-  your hands in the main panel.
-- Implemented the bot's sacrifice phase to earn mana over sacrificed
-  creatures.
-- Sacrificing creatures now give twice the value of a card's max hp.
-- Fixed faulty debuff summon behavior caused on bot's summoning phase
-  by adding the required condition to check if the target card is not 
-  null
-- Added both win and lose screen.
-*/
