@@ -96,6 +96,8 @@ void Manager::DrawBattlefield(std::vector<Card> c1_bf, std::vector<Card> c2_bf) 
   }
 }
 
+/// @brief Shows the `card_obj` properties such as hp, attack and modifiers.
+/// @param card_obj Card object instance.
 void Manager::InspectCard(Card card_obj) {
   // Creating the card name header based on the name length
   std::string header_art = "====";
@@ -109,12 +111,30 @@ void Manager::InspectCard(Card card_obj) {
         << std::endl;
 
   // Card properties
-  std::cout << "\033[1;33mAttack: \033[0m" << card_obj.attack << std::endl 
-            << "\033[1;33mHealth: \033[0m" << card_obj.hp << std::endl
-            << "\033[1;33mCost: \033[0m" << card_obj.mana_cost << std::endl
+  std::cout << "\033[1;31mAttack: \033[0m" << card_obj.attack << std::endl 
+            << "\033[1;32mHealth: \033[0m" << card_obj.hp << std::endl
             << "\033[1;33mID: \033[0m" << card_obj.instance_id << std::endl
             << "\033[1;33mType: \033[0m" << card_obj.card_type << std::endl;
   
+  if (!card_obj.modifiers.empty()) {
+    // Card modifiers
+    std::cout << "\n\033[1;35m=====================" << std::endl;
+    std::cout << "=     \033[1;33mMODIFIERS\033[1;35m     =" << std::endl;
+    std::cout << "=====================\033[0m\n" << std::endl;
+  
+    for (int i = 0; i < card_obj.modifiers.size(); i++) {
+      Modifier &m = card_obj.modifiers[i];
+      std::string type_color = m.modifier_type == "Debuff" ? "\033[1;31m" : "\033[1;32m";
+      std::string atk_val_color = m.attack_val <= 0 ? "\033[1;31m" : "\033[1;32m";
+      std::string hp_val_color = m.hp_val <= 0 ? "\033[1;31m" : "\033[1;32m";
+      std::string val_signs = m.modifier_type == "Buff" ? "+" : "";
+  
+      std::cout << std::format("{0}. \033[1;33m{1}\033[0m | (A: {2}{3}{4}\033[0m, D: {5}{6}{7}\033[0m) | Type: {8}{9}\033[0m | Summoned on turn: \033[1;33m{10}\033[0m",
+      i+1, m.modifier_name, atk_val_color, val_signs, m.attack_val, hp_val_color, 
+      val_signs, m.hp_val, type_color, m.modifier_type, m.turn) << std::endl;
+    }
+    
+  }
 }
 
 /// @brief Finds the `card_obj`'s index inside `clash_queue`.
@@ -130,6 +150,9 @@ int Manager::FindCardIndex(Card card_obj) {
   return card_index;
 }
 
+/// @brief Show players stats such as hp, hands, mana, etc...
+/// @param cmp1 Player.
+/// @param cmp2 Bot.
 void Manager::DrawStatusBar(Competitor &cmp1, Competitor &cmp2) {
   cout << "\n\033[1;33m==================================================================================================================================\033[0m" << endl;
   cout 

@@ -15,6 +15,15 @@ extern int MIN_MANA_TO_SACRIFICE;
 extern float SACRIFICE_FACTOR;
 extern std::vector<int> GRID_DIMENSIONS;
 
+// Card modifiers
+struct Modifier {
+  std::string modifier_name;
+  std:: string modifier_type;
+  int attack_val;
+  int hp_val;
+  int turn;
+};
+
 // How many creatures on the battlefield before targeting enemy cards instead of opponent's life
 extern int TOLERANCE_AGAINST_PLAYER_CREATURES;
 

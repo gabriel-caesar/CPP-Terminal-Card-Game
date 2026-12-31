@@ -1,6 +1,8 @@
 #pragma once
 
 #include <string>
+#include "../utils.h"
+#include "Card.h"
 
 class Card {
   // Publicly accessible in the class
@@ -14,6 +16,9 @@ class Card {
     int tapped;
     int hp;
     int max_hp;
+
+    // Used to show what a battlefield creature is affected by
+    std::vector<Modifier> modifiers;
 
     // Constructor
     Card(

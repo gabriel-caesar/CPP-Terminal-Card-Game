@@ -41,6 +41,12 @@ Before playing this game, to assure that you don't encounter any errors when run
 <hr>
 <br>
 
+<img src="game_screenshots/Inspect_Card.png" alt="inspect_card" width="600">
+
+<br>
+<hr>
+<br>
+
 <img src="game_screenshots/Win_Screen.png" alt="win_scr" width="600">
 
 <br>

@@ -1,6 +1,6 @@
 #include <string>
-#include "Card.h"
 #include <iostream>
+#include "Card.h"
 
 // Constructor
 Card::Card(
