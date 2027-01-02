@@ -22,6 +22,7 @@ struct Modifier {
   int attack_val;
   int hp_val;
   int turn;
+  int id;
 };
 
 // How many creatures on the battlefield before targeting enemy cards instead of opponent's life

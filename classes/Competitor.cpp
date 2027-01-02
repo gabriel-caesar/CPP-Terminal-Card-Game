@@ -1,6 +1,8 @@
 #include "Competitor.h"
 #include <cmath>
 #include <format>
+#include <iomanip>
+#include <regex>
 
 Competitor::Competitor(std::string player_name) {
   name = player_name;
@@ -14,6 +16,19 @@ Competitor::Competitor(std::string player_name) {
 
 void Competitor::feed_deck() {
   deck.create_deck();
+}
+
+/// @brief Sorts all `hands` cards by their attack value in descending order.
+void Competitor::sort_hand_cards() {
+  for (int i = 0; i < hands.size(); i++) {
+    for (int j = 0; j < hands.size() - i - 1; j++) {
+      if (hands[j].attack < hands[j+1].attack) {
+        Card temp = hands[j];
+        hands[j] = hands[j+1];
+        hands[j+1] = temp;
+      }
+    }
+  }
 }
 
 void Competitor::heal(int amount) {
@@ -38,6 +53,11 @@ Card Competitor::get_hands_card_by_type(std::string card_type, std::vector<Card>
   // ======================== SEARCH FOR THE STRONGEST CREATURE/SPELL ========================
   if (card_type == "Creature" || card_type == "Spell") {
 
+    // If bot's battlefield is full
+    if (card_type == "Creature" && battlefield.size() == 5) {
+      return card_to_summon;
+    }
+      
     for (const Card& c : hands_copy) {
       // Check if any card of the desired type exists within hands
       if (c.card_type == card_type && c.card_name == "null")
@@ -45,9 +65,9 @@ Card Competitor::get_hands_card_by_type(std::string card_type, std::vector<Card>
       
       // Compare if the current card is the strongest, otherwise reassign it
       else if (c.attack > card_to_summon.attack && c.card_type == card_type) 
-        card_to_summon = c;
-      
+        card_to_summon = c; 
     }
+
   } else if (card_type == "Buff") {
     for (const Card& c : hands_copy) {
 
@@ -145,6 +165,9 @@ int Competitor::find_card_index(Card card_obj, std::string arr_name) {
 /// @param src Either the competitor's hand or battlefield.
 /// @param color What color should the card properties be.
 void Competitor::show_cards_list(std::string src, int color) {
+  // Sort cards by their attack value in descending order
+  sort_hand_cards();
+
   std::vector<Card> iterator = src == "hands" ? hands : battlefield;
 
   // Yellow color for player's cards, red for bot's cards
@@ -154,10 +177,24 @@ void Competitor::show_cards_list(std::string src, int color) {
     Card c = iterator[i];
     std::string mana_affordability = mana >= c.mana_cost ? "\033[1;32m": "\033[1;31m";
     if (src == "hands") {
-      std::cout << i + 1 << ". " 
-           << std::format("{}Name: \033[0m", stat_color) << c.card_name << " " 
-           << std::format("{}Type: \033[0m", stat_color) << c.card_type << " "
-           << std::format("\033[1;33mCost: {0}{1}\033[0m", mana_affordability, c.mana_cost) << std::endl;
+      std::string card_info = std::format(
+      "{}. \033[1;33mName:\033[0m {} \033[1;33mType:\033[0m {} \033[1;33mCost:\033[0m {}{}\033[0m",
+      i + 1, c.card_name, c.card_type, mana_affordability, c.mana_cost
+      );
+
+      // Calculate visible length (excluding ANSI escape sequences)
+      std::string visible_info = std::regex_replace(
+          card_info, std::regex("\033\\[[0-9;]*m"), ""
+      );
+
+      int padding = std::max(0, 60 - static_cast<int>(visible_info.length()));
+
+      std::cout << card_info << std::string(padding, ' ')
+                << std::format(
+                    "\033[1;36m(A: \033[1;31m{}\033[0m \033[1;36m| HP: \033[1;33m{}\033[0m \033[1;36m)\033[0m",
+                    c.attack, c.hp
+                )
+                << std::endl;
     } else {
       std::cout << i + 1 << ". " 
            << std::format("{}Name: \033[0m", stat_color) << c.card_name << " " 
@@ -264,41 +301,43 @@ void Competitor::bot_summoning_phase(std::vector<Card> hands_copy, Competitor &p
         =                             SUMMON SPELL                              =
         =========================================================================
       */
+     // Start targeting creatures on the battlefield if player has too many
+     Card placeholder = Card("null",0,0,0,"null",0);
+     Card *target = find_spell_target(player, placeholder);
 
-      std::cout << std::format("\n\033[1;31m{0}\033[0m casts \033[1;33m{1}\033[0m for \033[1;36m{2}\033[0m mana...\n", name, card_to_summon.card_name, card_to_summon.mana_cost) << std::endl;
-      
-      if (player.battlefield.size() >= TOLERANCE_AGAINST_PLAYER_CREATURES) {
-        // Start targeting creatures on the battlefield if player has too many
-        Card placeholder = Card("null",0,0,0,"null",0);
-        Card *target = find_spell_target(player, placeholder);
+     std::cout << std::format("\n\033[1;31m{0}\033[0m casts \033[1;33m{1}\033[0m for \033[1;36m{2}\033[0m mana...", name, card_to_summon.card_name, card_to_summon.mana_cost) << std::endl;
 
-        // Damage feedback
-        std::cout << std::format("Damage to \033[1;36m{0}\033[0m: \033[1;33m{1} - {2}\033[0m = \033[1;31m{3}\033[0m   ", 
-        player.name, target->hp, card_to_summon.attack, target->hp - card_to_summon.attack);
-        run_load_animation(ANIMATION_INTERVAL+ 30);
-        std::cout << std::endl;
+     if (target->card_name != "null" && player.battlefield.size() >= TOLERANCE_AGAINST_PLAYER_CREATURES) {
+      // Attack a creature
 
-        // Target takes damage, check if died
-        int target_died = target->take_damage(card_to_summon.attack);
-        if (target_died) {
-          std::cout << std::format("\n\n{} \033[33mdied...\033[0m", target->card_name) << std::endl;
-          player.discard_creature(*target);
-        }
+      // Damage feedback
+      std::cout << std::format("Damage to \033[1;36m{0}\033[0m: \033[1;33m{1} - {2}\033[0m = \033[1;31m{3}\033[0m   ", 
+      player.name, target->hp, card_to_summon.attack, target->hp - card_to_summon.attack);
+      run_load_animation(ANIMATION_INTERVAL+ 30);
+      std::cout << std::endl;
 
-      } else {
-        // Always target the player's life in this clause
-
-        // Damage feedback
-        std::cout << std::format("Damage to \033[1;36m{0}\033[0m: \033[1;33m{1} - {2}\033[0m = \033[1;31m{3}\033[0m   ", 
-        player.name, player.health, card_to_summon.attack, player.health - card_to_summon.attack);
-        run_load_animation(ANIMATION_INTERVAL+ 30);
-        std::cout << std::endl;
-
-        // Player takes damage, check if died
-        int player_died = player.take_damage(card_to_summon.attack);
-        if (player_died) 
-          std::cout << std::format("\nYou die, \033[1;31m{}\033[0m wins!", name) << std::endl;
+      // Target takes damage, check if died
+      int target_died = target->take_damage(card_to_summon.attack);
+      if (target_died) {
+        std::cout << std::format("\n\n{} \033[33mdied...\033[0m", target->card_name) << std::endl;
+        player.discard_creature(*target);
       }
+
+     } else {
+      // Attack player
+
+      // Damage feedback
+      std::cout << std::format("Damage to \033[1;36m{0}\033[0m: \033[1;33m{1} - {2}\033[0m = \033[1;31m{3}\033[0m   ", 
+      player.name, player.health, card_to_summon.attack, player.health - card_to_summon.attack);
+      run_load_animation(ANIMATION_INTERVAL+ 30);
+      std::cout << std::endl;
+
+      // Player takes damage, check if died
+      int player_died = player.take_damage(card_to_summon.attack);
+      if (player_died) 
+        std::cout << std::format("\nYou die, \033[1;31m{}\033[0m wins!", name) << std::endl;
+
+     }
       
       break;
     } case 2: {
@@ -351,9 +390,6 @@ void Competitor::bot_summoning_phase(std::vector<Card> hands_copy, Competitor &p
       Card placeholder = Card("null",0,0,0,"null",0);
       Card *target = find_debuff_target(player, placeholder);
       int died = 0;
-
-      std::cout << "\nTarget's name from \033[1;35mbot_summoning_phase\033[0m: " << target->card_name << std::endl << std::endl;
-
       
       // Making sure target is not null
       if (target->card_name != "null") {
@@ -362,7 +398,7 @@ void Competitor::bot_summoning_phase(std::vector<Card> hands_copy, Competitor &p
         // Printing the health debuff calculation
         std::cout
         << std::format("Debuffing \033[1;36m{0}\033[0m's health: \033[1;33m{1} - {2}\033[0m = \033[1;31m{3}\033[0m   ", 
-        target->card_name, target->hp, -card_to_summon.hp, target->hp - (-card_to_summon.hp));
+        target->card_name, target->hp, -card_to_summon.hp, target->hp - (-card_to_summon.hp),1);
         run_load_animation(ANIMATION_INTERVAL);
         std::cout << std::endl;
 
@@ -372,7 +408,7 @@ void Competitor::bot_summoning_phase(std::vector<Card> hands_copy, Competitor &p
           << std::format("Debuffing \033[1;36m{0}\033[0m's attack: \033[1;33m{1} - {2}\033[0m = \033[1;31m{3}\033[0m   ",
           target->card_name, target->attack, -card_to_summon.attack, target->attack - (-card_to_summon.attack));
           run_load_animation(ANIMATION_INTERVAL);
-          std::cout << std::endl << std::endl;;
+          std::cout << std::endl;
 
           // Apply debuffs
           died = debuff_creature(card_to_summon, *target, turn);
@@ -470,12 +506,12 @@ void Competitor::bot_defense_phase(std::vector<Card*> defenders_arr, Competitor 
       std::cout << std::format("\n\n\033[1;31m{0}\033[0m chose \033[1;41m{1}\033[0m to defend against \033[1;32m{2}\033[0m",
       name, defender->card_name, attacker->card_name) << std::endl;
 
-      std::cout << std::format("\n\033[1;32m{0}\033[0m attacks: \033[1;32m{1} - {2}\033[0m = \033[31m{3}\033[0m    ",
+      std::cout << std::format("\n\033[1;32m{0}\033[0m attacks: \033[1;32m{1} - \033[1;33m{2}\033[0m = \033[31m{3}\033[0m    ",
       attacker->card_name, defender->hp, attacker->attack, defender->hp - attacker->attack);
       run_load_animation(ANIMATION_INTERVAL + 30);
       std::cout << std::endl;
 
-      std::cout << std::format("\033[1;31m{0}\033[0m defends: \033[1;31m{1} - {2}\033[0m = \033[31m{3}\033[0m    ",
+      std::cout << std::format("\033[1;31m{0}\033[0m defends: \033[1;31m{1} - \033[1;33m{2}\033[0m = \033[31m{3}\033[0m    ",
       defender->card_name, attacker->hp, defender->attack, attacker->hp - defender->attack);
       run_load_animation(ANIMATION_INTERVAL + 30);
       std::cout << std::endl;
@@ -505,12 +541,12 @@ void Competitor::bot_defense_phase(std::vector<Card*> defenders_arr, Competitor 
     std::cout << std::format("\n\n\033[1;31m{0}\033[0m chose his bare skin and armor to defend against \033[1;32m{1}\033[0m",
     name, attacker->card_name) << std::endl;
 
-    std::cout << std::format("\033[1;32m{0}\033[0m attacks: \033[1;33m{1} - {2}\033[0m = \033[31m{3}\033[0m   ",
+    std::cout << std::format("\033[1;32m{0}\033[0m attacks: \033[1;32m{1} - \033[33m{2}\033[0m = \033[31m{3}\033[0m   ",
     attacker->card_name, health, attacker->attack, health - attacker->attack);
     run_load_animation(ANIMATION_INTERVAL + 30);
     int bot_died = take_damage(attacker->attack);
     if (bot_died) {
-      std::cout << format("\033[1;31m{}\033[0m died...", name);
+      std::cout << format("\n\n\033[1;31m{}\033[0m died...", name);
       return;
     }
   }
@@ -523,19 +559,19 @@ void Competitor::bot_defense_phase(std::vector<Card*> defenders_arr, Competitor 
   
 }
 
-/// @brief Finds the lowest hp card and mark is a target.
+/// @brief Finds the lowest hp `battlefield` card and mark is a target.
 /// @param player Player object instance.
 /// @return Returns the lowest hp card in the `player` battlefield.
 Card* Competitor::find_spell_target(Competitor &player, Card &placeholder) {
   Card *target = &placeholder;
 
   for (Card &c : player.battlefield)  {
-    if (c.card_type == "Spell") {
-      if (target->card_name == "null")
-        target = &c;
-      else if (c.hp < target->hp)
-        target = &c;
-      }
+    if (target->card_name == "null") {
+      target = &c;
+
+    } else if (c.hp < target->hp)
+      target = &c;
+      
     }
     
     return target;
@@ -551,7 +587,6 @@ Card* Competitor::find_debuff_target(Competitor &player, Card &placeholder) {
   if (player.battlefield.empty() || player.health <= 50) {
     target->card_name = player.name;
     target->hp = player.health;
-    std::cout << "\nTarget's name from \033[1;31mfind_debuff_target\033[0m: " << target->card_name << std::endl << std::endl;
     return target;
 
   } else {
@@ -570,8 +605,6 @@ Card* Competitor::find_debuff_target(Competitor &player, Card &placeholder) {
 
 
   }
-
-  std::cout << "\nTarget's name from \033[1;31mfind_debuff_target\033[0m: " << target->card_name << std::endl << std::endl;
 
   return target;
 }
@@ -594,7 +627,7 @@ Card* Competitor::find_buff_target(Card &card_obj, Card &placeholder) {
 
   } else {
     for (Card &c : battlefield) {
-      if (c.card_type == "Buff") {
+
         if (c.card_name == "null")
           target = &c; // Assign the first card in the iteration if `target` is null
   
@@ -609,7 +642,7 @@ Card* Competitor::find_buff_target(Card &card_obj, Card &placeholder) {
             if (target->hp > c.hp)
               target = &c; // Find the least healthy card
         }
-      }
+      
     }
       
   }
@@ -687,6 +720,7 @@ void Competitor::buff_creature(Card &card_obj, Card &target, int turn) {
   buff_modifier.modifier_name = card_obj.card_name;
   buff_modifier.modifier_type = "Buff";
   buff_modifier.turn = turn;
+  buff_modifier.id = card_obj.instance_id;
 
   // Applies the buff modifier
   apply_modifier(card_obj, buff_modifier);
@@ -712,9 +746,11 @@ int Competitor::debuff_creature(Card &card_obj, Card &target, int turn) {
   debuff_modifier.modifier_name = card_obj.card_name;
   debuff_modifier.modifier_type = "Debuff";
   debuff_modifier.turn = turn;
-  card_obj.modifiers.push_back(debuff_modifier);
-
+  debuff_modifier.id = card_obj.instance_id;
+  
+  
   // Applies the debuff modifier
+  card_obj.modifiers.push_back(debuff_modifier);
   apply_modifier(card_obj, debuff_modifier);
   return died;
 }
@@ -725,7 +761,7 @@ void Competitor::bot_creature_attack_phase() {
     tap_all_cards();
 
     // Print statements to provide feedback on bot's attacks
-    std::cout << std::format("\033[1;31m{} \033[1;31mtaps\033[0m all his cards   ", name);
+    std::cout << std::format("\n\n\033[1;31m{} \033[1;31mtaps\033[0m all his cards   ", name);
     run_load_animation(ANIMATION_INTERVAL + 30);
     std::cout << std::endl;
     std::cout << std::format("\033[1;31m{0}\033[0m says: {1}   ", name, attack_quotes[randint(0, attack_quotes.size() - 1)]);

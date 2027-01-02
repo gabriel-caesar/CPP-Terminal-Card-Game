@@ -57,4 +57,7 @@ class Competitor {
     void bot_sacrificing_phase();
     void bot_creature_attack_phase();
     void apply_modifier(Card &card_obj, Modifier &modifier);
+
+  private:
+    void sort_hand_cards();
 };

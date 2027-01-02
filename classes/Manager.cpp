@@ -124,14 +124,18 @@ void Manager::InspectCard(Card card_obj) {
   
     for (int i = 0; i < card_obj.modifiers.size(); i++) {
       Modifier &m = card_obj.modifiers[i];
-      std::string type_color = m.modifier_type == "Debuff" ? "\033[1;31m" : "\033[1;32m";
-      std::string atk_val_color = m.attack_val <= 0 ? "\033[1;31m" : "\033[1;32m";
-      std::string hp_val_color = m.hp_val <= 0 ? "\033[1;31m" : "\033[1;32m";
-      std::string val_signs = m.modifier_type == "Buff" ? "+" : "";
-  
-      std::cout << std::format("{0}. \033[1;33m{1}\033[0m | (A: {2}{3}{4}\033[0m, D: {5}{6}{7}\033[0m) | Type: {8}{9}\033[0m | Summoned on turn: \033[1;33m{10}\033[0m",
-      i+1, m.modifier_name, atk_val_color, val_signs, m.attack_val, hp_val_color, 
-      val_signs, m.hp_val, type_color, m.modifier_type, m.turn) << std::endl;
+
+      // Making sure the ids match
+      if (card_obj.instance_id == m.id) {
+        std::string type_color = m.modifier_type == "Debuff" ? "\033[1;31m" : "\033[1;32m";
+        std::string atk_val_color = m.attack_val <= 0 ? "\033[1;31m" : "\033[1;32m";
+        std::string hp_val_color = m.hp_val <= 0 ? "\033[1;31m" : "\033[1;32m";
+        std::string val_signs = m.modifier_type == "Buff" ? "+" : "";
+    
+        std::cout << std::format("{0}. \033[1;33m{1}\033[0m | (A: {2}{3}{4}\033[0m, D: {5}{6}{7}\033[0m) | Type: {8}{9}\033[0m | Summoned on turn: \033[1;33m{10}\033[0m",
+        i+1, m.modifier_name, atk_val_color, val_signs, m.attack_val, hp_val_color, 
+        val_signs, m.hp_val, type_color, m.modifier_type, m.turn) << std::endl;
+      }
     }
     
   }

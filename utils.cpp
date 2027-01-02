@@ -8,7 +8,7 @@
 
 using namespace std;
 
-int CREATURES_TOTAL = 9;
+int CREATURES_TOTAL = 5;
 int N_START_CARDS = 7;
 int BUFF_TOTAL = 4;
 int DEBUFF_TOTAL = 1;

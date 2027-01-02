@@ -249,11 +249,15 @@ void begin_new_turn(Competitor &cmp, Manager &mgr, Announcer anc) {
   // Untap tapped cards
   cmp.untap_battlefield_cards();
 
-  if (cmp.deck.cards.size() <= 0)
-    anc.say(format("\033[1;33m{}'s\033[0m deck ran out of cards, can't draw anymore", cmp.name));
-  else {
+  // Check if the deck is not empty
+  if (cmp.deck.cards.size() <= 0) {
+    anc.say(format("\n\033[1;33m{}'s\033[0m deck ran out of cards, \033[1;31mcan't draw anymore\033[0m", cmp.name));
+    cout << endl;
+
+  } else {
     Card drawn_card = cmp.deck.draw_card(1)[0];
     cmp.hands.push_back(drawn_card);
+
   }
 }
 
@@ -401,13 +405,10 @@ int main()
       // Get the attacker
       std::string attacker_index = announcer.question("\nWhich \033[1;31mcreature\033[0m you are defending against? ");
 
-      // Reassigning the attacker index to match the `tapped_cards` indexing numbers
-      attacker_index = to_string(stoi(attacker_index) - 1);
-      while (stoi(attacker_index) <= 0 && stoi(attacker_index) >= tapped_cards.size()) {
+      while (stoi(attacker_index) <= 0 || stoi(attacker_index) > tapped_cards.size()) {
         attacker_index = announcer.question("\nIndex out of bounds, try again: ");
-        attacker_index = to_string(stoi(attacker_index) - 1);
       }
-      Card *attacker = tapped_cards[stoi(attacker_index)];
+      Card *attacker = tapped_cards[stoi(attacker_index) - 1];
 
       // Taking damage on health
       if (defender->card_name == player.name) {
@@ -423,6 +424,8 @@ int main()
           break;
         }
 
+        // Update the defense phase by untapping the creature that just got tackled  
+        attacker->tapped = 0;
         cout << endl;
         
       } else {
@@ -451,23 +454,24 @@ int main()
         if (d_died) {
           announcer.say(format("\n\033[1;32m{} \033[1;31mdies...\033[0m \033[1;44m(You)\033[0m", defender->card_name));
           player.discard_creature(*defender);
+          
+        } else {
+          // Defender is now tapped, it can't defend again in this defense phase
+          defender->tapped = 1;
         }
         
         // If the attacker dies
         if (a_died) {
           announcer.say(format("\n\033[1;31m{0} dies...\033[0m \033[1;41m({1})\033[0m", attacker->card_name, bot.name));
           bot.discard_creature(*attacker);
+
+        } else {
+          // Update the defense phase by untapping the creature that just got tackled  
+          attacker->tapped = 0;
         }
 
         cout << endl;
-
-        // Defender is now tapped, it can't defend again in this defense phase
-        defender->tapped = 1;
-
-      }
-
-      // Update the defense phase by untapping the creature that just got tackled  
-      attacker->tapped = 0;
+      }      
     }
 
     // Untap all defender cards from previous defense phase
@@ -542,9 +546,18 @@ int main()
             
             // Check what type of card will be summoned: castable or creature
             if (card_instance.card_type == "Creature") {
+
+              // If the player's battlefield is full, don't summon more creatures
+              if (player.battlefield.size() == CREATURES_TOTAL) {
+                announcer.say("You can't summon more creatures, the \033[1;31mbattlefield reached its limit.\033[0m    ",1);
+                run_load_animation(ANIMATION_INTERVAL);
+                continue;
+              }
+              
               int sick = put_creature_down(card_instance, player, announcer);
               if (sick) announcer.say("\033[1;31mCreature sickness\033[0m | Can't summon more creatures this turn.   ", 1);
               run_load_animation(ANIMATION_INTERVAL + 30);
+
             } else {
               int sick = put_castable_down(card_instance, player, bot, announcer, manager.turn);
               if (sick) announcer.say(
@@ -556,6 +569,7 @@ int main()
               // Checks if player killed bot with any castable
               game_over = manager.CheckWinner(player, bot);
               if (game_over) break;
+
             }
 
           } else {
@@ -566,9 +580,19 @@ int main()
 
           // Check what type of card will be summoned: castable or creature
           if (card_instance.card_type == "Creature") {
+
+            // If the player's battlefield is full, don't summon creature
+            if (player.battlefield.size() == CREATURES_TOTAL) {
+              announcer.say("\nYou can't summon more creatures, the \033[1;31mbattlefield reached its limit.\033[0m",1);
+              run_load_animation(ANIMATION_INTERVAL);
+              cout << endl;
+              continue;
+            }
+
             int sick = put_creature_down(card_instance, player, announcer);
             if (sick) announcer.say("\033[1;31mCreature sickness\033[0m | Can't summon more creatures this turn.   ", 1);
             run_load_animation(ANIMATION_INTERVAL);
+
           } else {
             int sick = put_castable_down(card_instance, player, bot, announcer, manager.turn);
             if (sick) announcer.say(
@@ -580,6 +604,7 @@ int main()
             // Checks if player killed bot with any castable
             game_over = manager.CheckWinner(player, bot);
             if (game_over) break;
+
           }
           
         };
@@ -909,13 +934,3 @@ int main()
   };  
   
 }
-
-/*
-TODO:
-- Add card limit to the battlefield of both competitors
-- Check if debuff and buffs are correctly being cast by the bot
-- Add an additional help page to advise the player to use 1 and 0s to respond to commands
-- Fix player card sickness
-- fix the player's defense phase where multiple creatures defending get skipped
-- what happens when you run out of cards in the deck?
-*/
